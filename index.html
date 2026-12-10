@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulador de lâmina</title>
+<meta name="claude:search" content="Simulador de microscópio para treinar hematologia prática. O estudante vê um esfregaço de sangue corado no campo redondo da ocular e faz a contagem diferencial de leucócitos, a contagem de plaquetas em 1.000 hemácias e a descrição da morfologia eritrocitária pelo roteiro TCFIO, com cálculo de VCM, HCM e CHCM e correção automática. Tem onze lâminas de treino, uma delas montada com os números de uma aula prática, folha de contagem em quadradinhos, atlas de células e guia de fórmulas, com cara de bancada de laboratório e cores de esfregaço real. Na diferencial dá para varrer a lâmina inteira, da zona grossa à borda, com mapa, setas e lupa, e assistir a um vídeo real da lâmina da aula mostrando onde contar. A aba Simulação dá uma prova de 1 hora com as três partes numa lâmina só, em três níveis (Fácil, Mediano e Dia da prova), cronômetro e correção com nota no fim.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday study tool, clinical and exact, for a practical hematology exam
+   IDEA a bench microscope beside a hemogram report; the tabs are glass slides on a tray
+   PICTURE the round eyepiece field with stained blood cells drawn cell by cell
+   COLOUR white paper, ink #1d1626, Giemsa violet band #3a2166, eosin #c4365f, teal for right answers
+   TYPE Archivo 800 titles + Archivo text, JetBrains Mono for counter digits
+   LAYOUT laptop: eyepiece left (sticky), report sheet right; phone: title, slides, eyepiece, keys, sheet */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#131017);--ink:light-dark(#1d1626,#efe9f4);--mute:light-dark(#5f5470,#ab9fb8);--line:light-dark(#e6dfec,#302939);--soft:light-dark(#f6f2f9,#1c1722);--band:light-dark(#3a2166,#231540);--pri:light-dark(#3a2166,#a58be3);--on-pri:light-dark(#ffffff,#150d24);--eo:light-dark(#c4365f,#f08aa6);--ok:light-dark(#0b7a63,#5fd3b4);--bad:light-dark(#c0263d,#ff8796)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.top{background:var(--band);color:#fff;padding-bottom:0}
+.head{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:flex-end;justify-content:space-between}
+h1{font-size:clamp(32px,4.4vw,48px);line-height:1.05;letter-spacing:-.02em;font-weight:800;margin:0;text-wrap:balance}
+.head p{margin:6px 0 0;color:#dcd0f2}
+.case{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.case label{font-weight:600}
+select,input,textarea,button{font:inherit}
+.case select{height:44px;border-radius:10px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.12);color:#fff;padding:0 12px;font-size:16px}
+.case select option{color:#1d1626;background:#fff}
+.btn{height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font-weight:600;font-size:15px;cursor:pointer;white-space:nowrap}
+.btn:hover{filter:brightness(.97)}
+.btn.pri{background:var(--pri);color:var(--on-pri);border-color:transparent}
+.btn.lt{background:#fff;color:#3a2166;border-color:#fff}
+.btn.dk{background:#2a2333;color:#fff;border-color:#3d3448}
+.btn.go{background:#f2ecfb;color:#1d1626;border-color:#f2ecfb}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--eo);outline-offset:2px}
+.slides{display:flex;gap:10px;overflow-x:auto;padding-top:24px;scrollbar-width:none}
+.slides::-webkit-scrollbar{display:none}
+.slides button{flex:none;display:flex;min-width:164px;height:60px;border:1px solid rgba(255,255,255,.3);border-bottom:0;border-radius:6px 6px 0 0;background:rgba(255,255,255,.09);color:#fff;cursor:pointer;padding:0;text-align:left}
+.slides i{width:28px;border-radius:5px 0 0 0;background:var(--lab);background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.35) 0 2px,transparent 2px 6px)}
+.slides span{padding:8px 14px;font-weight:600;line-height:1.2;display:flex;flex-direction:column;justify-content:center}
+.slides small{font-weight:400;font-size:13px;opacity:.85}
+.slides button[aria-selected=true]{background:var(--bg);color:var(--ink);border-color:var(--bg)}
+.bench{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(20px,3vw,44px);align-items:start}
+.scope{background:#120e17;border-radius:22px;padding:clamp(12px,2vw,22px);color:#eee}
+@media(min-width:861px) and (min-height:760px){.scope{position:sticky;top:12px}}
+@media(max-width:860px){.bench{grid-template-columns:minmax(0,1fr)}}
+.views{display:flex;flex-wrap:wrap;gap:4px;background:#241d2c;border-radius:12px;padding:4px;margin:0 auto 14px;width:max-content;max-width:100%}
+.views button{min-height:40px;padding:0 11px;font-size:.92rem;border:0;border-radius:9px;background:transparent;color:#d9cfe6;font-weight:600;cursor:pointer}
+.views button[aria-pressed=true]{background:#f2ecfb;color:#1d1626}
+.eyewrap{position:relative;max-width:580px;margin:6px auto 0}
+#vid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#lupa{position:absolute;right:-6px;bottom:-6px;width:34%;aspect-ratio:1;border-radius:50%;border:4px solid #2b2531;box-shadow:0 6px 18px rgba(0,0,0,.5);background:#f2c8a8}
+.pad{display:inline-grid;grid-template-columns:repeat(4,44px);gap:6px}
+.pad button{height:44px;border-radius:10px;border:1px solid #3d3448;background:#2a2333;color:#fff;font-size:18px;cursor:pointer;touch-action:none}
+.chap{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+.chap button{min-height:40px;padding:0 12px;border-radius:9px;border:1px solid #3d3448;background:#2a2333;color:#fff;font-weight:600;cursor:pointer}
+.chap p{flex-basis:100%;margin:2px 0 0;color:#bdb3c9;font-size:14px}
+.map{margin-top:12px}
+.map svg{display:block;width:100%;height:72px;cursor:pointer}
+.maplab{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:#bdb3c9;margin-top:4px}
+.eye{position:relative;width:100%;margin:0 auto;aspect-ratio:1;border-radius:50%;overflow:hidden;background:#000;box-shadow:0 0 0 6px #2b2531,0 0 0 9px #0a080d;touch-action:manipulation;cursor:crosshair;user-select:none;-webkit-user-select:none}
+.stage{position:absolute;left:0;top:0;width:100%;height:100%}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%}
+.shift .stage canvas{animation:shift .28s ease-out}
+@keyframes shift{from{transform:translateX(7%);opacity:.25}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.shift .stage canvas{animation:none}}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:18px}
+.sw{display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
+.sw input{width:20px;height:20px;accent-color:#c4365f;margin:0}
+.fieldno{margin-left:auto;font:500 14px 'JetBrains Mono',ui-monospace,monospace;color:#bdb3c9;white-space:nowrap}
+.hint{margin:10px 2px 0;color:#d6cde0;font-size:15px;min-height:3em}
+.sheet h2{font-size:21px;line-height:1.2;margin:30px 0 10px;letter-spacing:-.01em}
+.sheet>div>h2:first-child{margin-top:2px}
+.sheet h3{font-size:17px;margin:14px 0 6px}
+.sub{margin:0 0 6px}
+.mute{color:var(--mute)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left}
+th{font-weight:600;color:var(--mute);font-size:14px}
+.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.lo td,tr.hi td{color:var(--eo);font-weight:600}
+.scroll{overflow-x:auto}
+.calc{display:grid;grid-template-columns:minmax(0,1fr) 124px;gap:8px 12px;align-items:center;margin-bottom:12px}
+.calc label small{display:block;color:var(--mute);font-size:14px}
+.calc input,.reft input{height:44px;border:1px solid color-mix(in srgb,var(--ink) 25%,transparent);border-radius:10px;padding:0 12px;background:var(--bg);color:var(--ink);font-size:16px;text-align:right;width:100%}
+.res{grid-column:1/-1;margin:0 0 6px;font-size:14.5px;color:var(--mute)}
+.res:empty{display:none}
+.ok{color:var(--ok)!important}
+.bad{color:var(--bad)!important}
+.letter{display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;padding:14px 0;border-top:1px solid var(--line)}
+.letter>b{font:800 28px/1 Archivo,system-ui,sans-serif;color:var(--eo)}
+.lq{display:block;font-weight:600;margin:0 0 8px}
+.lq small{font-weight:400;color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips+.chips{margin-top:8px}
+.chip{position:relative}
+.chip input{position:absolute;opacity:0;width:1px;height:1px}
+.chip span{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:20px;background:var(--bg);cursor:pointer;font-size:15px}
+.chip input:checked+span{background:var(--pri);color:var(--on-pri);border-color:transparent}
+.chip input:focus-visible+span{outline:3px solid var(--eo);outline-offset:2px}
+textarea{width:100%;border:1px solid color-mix(in srgb,var(--ink) 25%,transparent);border-radius:10px;padding:10px 12px;background:var(--bg);color:var(--ink);font-size:16px;resize:vertical}
+.keys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.keys button{min-height:70px;border-radius:12px;border:1px solid var(--line);background:var(--soft);color:var(--ink);display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:0 10px;padding:8px 10px;text-align:left;cursor:pointer}
+.keys kbd{grid-row:1/3;font:700 13px 'JetBrains Mono',ui-monospace,monospace;background:var(--pri);color:var(--on-pri);border-radius:6px;width:26px;height:26px;display:grid;place-items:center}
+.keys span{font-weight:600;font-size:15px;line-height:1.15}
+.keys b{font:700 22px/1.1 'JetBrains Mono',ui-monospace,monospace}
+.keys button:active{transform:translateY(1px)}
+.keys button:disabled{opacity:.45;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.prog{display:flex;align-items:center;gap:12px;margin:12px 0}
+.bar{flex:1;height:10px;border-radius:5px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--eo);transition:width .2s}
+.prog span{font:600 15px 'JetBrains Mono',ui-monospace,monospace;white-space:nowrap}
+.tal{display:grid;grid-template-columns:7.2em minmax(0,1fr) auto;gap:4px 10px;align-items:center;font-size:15px;margin:4px 0 14px;padding:10px 12px;border-radius:12px;background:var(--soft)}
+.tal .bx{display:flex;flex-wrap:wrap;min-height:20px;color:var(--pri)}
+.tal svg{width:18px;height:18px;margin:1px 4px 1px 0}
+.msg{margin:6px 0;min-height:0}
+.msg:empty{display:none}
+.msg b{color:var(--eo)}
+.result,.laudo{margin-top:16px;padding:16px 18px;border-radius:14px;background:var(--soft)}
+.result ul{margin:4px 0 8px;padding-left:20px}
+.big{font:800 clamp(30px,5vw,44px)/1.05 Archivo,system-ui,sans-serif;margin:0 0 6px;letter-spacing:-.02em}
+.big small{font-size:16px;font-weight:500;color:var(--mute);letter-spacing:0}
+.work{font-variant-numeric:tabular-nums}
+.steps{margin:6px 0 10px;padding-left:22px}
+.tally{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0}
+.tally div{background:var(--soft);border-radius:12px;padding:10px 14px}
+.tally span{display:block;font-size:14px;color:var(--mute)}
+.tally b{font:700 30px/1.1 'JetBrains Mono',ui-monospace,monospace}
+.tally small{display:block;font-size:14px;color:var(--mute)}
+.fbl{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.fbl>b{font:800 20px/1.3 Archivo,system-ui,sans-serif}
+.fbl.ok>b{color:var(--ok)}
+.fbl.bad>b{color:var(--bad)}
+.fbl p{margin:0}
+.laudo p{margin:2px 0}
+.laudo b{color:var(--eo)}
+.page h2.pt{font-size:clamp(28px,3.4vw,40px);line-height:1.05;letter-spacing:-.02em;margin:4px 0 8px}
+.lead{max-width:68ch;color:var(--mute);margin:0 0 8px}
+.grp{font-size:20px;margin:30px 0 12px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}
+.card{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;align-items:start;background:var(--soft);border-radius:14px;padding:12px}
+.card canvas{width:120px;height:120px;border-radius:50%;background:#f2c8a8}
+.card h4{margin:2px 0 4px;font-size:16px}
+.card p{margin:0;font-size:15px;line-height:1.45;color:var(--mute)}
+.guide{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 56px}
+@media(max-width:820px){.guide{grid-template-columns:minmax(0,1fr)}}
+.guide section h2{font-size:22px;margin:26px 0 8px}
+.guide p,.guide li{max-width:66ch}
+.f{font:600 clamp(20px,2.4vw,25px)/1.35 Archivo,system-ui,sans-serif;margin:4px 0}
+.f b{color:var(--eo)}
+.f span{font-size:15px;font-weight:500;color:var(--mute)}
+.tl{list-style:none;padding:0;margin:8px 0}
+.tl li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.tl li>b{font-weight:800;font-size:20px;color:var(--eo)}
+.reft input{width:96px;height:40px}
+.reft td{padding:5px 6px}
+.exbar{grid-column:1/-1;position:sticky;top:0;z-index:6;display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:10px 12px;border-radius:14px;background:var(--bg);border:1px solid var(--line);box-shadow:0 6px 16px rgba(20,10,30,.08)}
+.bench.exam .scope{position:static}
+.exparts{display:flex;flex-wrap:wrap;gap:6px}
+.exparts button{min-height:44px;padding:4px 12px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font-weight:600;cursor:pointer;text-align:left;line-height:1.15}
+.exparts button small{display:block;font-weight:500;font-size:12.5px;color:var(--mute)}
+.exparts button[aria-pressed=true]{background:var(--pri);color:var(--on-pri);border-color:transparent}
+.exparts button[aria-pressed=true] small{color:inherit;opacity:.85}
+.exmode{color:var(--mute);font-size:14px}
+.clock{margin-left:auto;font:700 26px/1 'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.clock.warn{color:var(--eo)}
+.slides button:disabled{opacity:.4;cursor:not-allowed}
+.case select:disabled,.case .btn:disabled{opacity:.5;cursor:not-allowed}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:16px;margin:22px 0 12px}
+.mode{display:flex;flex-direction:column;gap:10px;padding:20px;border-radius:16px;background:var(--soft);border:1px solid var(--line)}
+.mode h3{margin:0;font-size:24px;letter-spacing:-.01em}
+.mode p{margin:0}
+.mode ul{margin:0;padding-left:18px}
+.mode li{margin:3px 0}
+.mode .btn{margin-top:auto;align-self:flex-start}
+.mode.dia{background:var(--band);color:#fff;border-color:transparent}
+.mode.dia .btn{background:#fff;color:#3a2166;border-color:#fff}
+.rep{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:16px;margin:14px 0}
+.rep .result{margin-top:0}
+.rep h3{margin:0 0 2px;font-size:19px}
+.rep .result>p.mute{margin:0 0 4px}
+.extab input,.sel{height:40px;border:1px solid color-mix(in srgb,var(--ink) 25%,transparent);border-radius:8px;padding:0 8px;background:var(--bg);color:var(--ink);font-size:15px}
+.extab input{width:100%;min-width:76px;text-align:right}
+.sel{height:44px;min-width:220px;font-size:16px}
+.vlink{color:var(--pri);font-weight:600}
+@media(max-width:600px){.exbar{gap:6px 8px;padding:8px}.exparts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}.exparts .pn{display:none}.exparts button{min-height:40px;padding:2px 6px;font-size:14px;text-align:center}.exparts button small{font-size:11.5px}.clock{font-size:21px}.exmode{display:none}#exEnd{height:40px;padding:0 12px}}
+.foot{padding:22px max(4vw,16px) 30px;color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
+.foot p{max-width:1240px;margin:0 auto}
+@media(max-width:600px){table{font-size:13.5px}th,td{padding:6px 4px}.keys button{min-height:62px;padding:6px 8px;gap:0 6px}.keys span{font-size:13.5px}.keys kbd{width:22px;height:22px}.calc{grid-template-columns:minmax(0,1fr) 104px}.fieldno{margin-left:0}.card{grid-template-columns:96px minmax(0,1fr)}.card canvas{width:96px;height:96px}}
+</style>
+</head>
+<body>
+<header class="top band">
+  <div class="wrap head">
+    <div>
+      <h1>Simulador de lâmina</h1>
+      <p>Hematologia prática · esfregaço corado, objetiva de imersão</p>
+    </div>
+    <div class="case">
+      <label for="caseSel">Lâmina</label>
+      <select id="caseSel"></select>
+      <button class="btn lt" id="draw">Sortear lâmina</button>
+    </div>
+  </div>
+  <nav class="wrap slides" id="tabs" aria-label="O que analisar">
+    <button data-t="morfologia" style="--lab:#e9809b"><i></i><span>Morfologia<small>Índices e TCFIO</small></span></button>
+    <button data-t="leucocitos" style="--lab:#ad90e4"><i></i><span>Leucócitos<small>Diferencial</small></span></button>
+    <button data-t="plaquetas" style="--lab:#f3b6c6"><i></i><span>Plaquetas<small>Em 1.000 hemácias</small></span></button>
+    <button data-t="atlas" style="--lab:#e6d39a"><i></i><span>Atlas<small>Cada célula</small></span></button>
+    <button data-t="guia" style="--lab:#d9e4f2"><i></i><span>Guia de prova<small>Fórmulas e referências</small></span></button>
+    <button data-t="simulacao" style="--lab:#8fd3bd"><i></i><span>Simulação<small>Prova de 1 hora</small></span></button>
+  </nav>
+</header>
+<main class="band">
+  <section class="wrap bench" id="bench">
+    <div class="exbar" id="exbar" hidden>
+      <div class="exparts" id="exParts" role="group" aria-label="Partes da prova"></div>
+      <span class="exmode" id="exMode"></span>
+      <span class="clock" id="clock" role="timer">60:00</span>
+      <button class="btn pri" id="exEnd">Entregar prova</button>
+    </div>
+    <div class="scope">
+      <div class="views" id="views" role="group" aria-label="Como ver a lâmina" hidden><button data-v="campos" aria-pressed="true">Campos</button><button data-v="varredura" aria-pressed="false">Varredura</button><button data-v="video" aria-pressed="false">Vídeo da aula</button></div>
+      <div class="eyewrap">
+        <div class="eye" id="eye"><div class="stage" id="stage"><canvas id="slide" width="1280" height="1280" aria-label="Campo do microscópio"></canvas><canvas id="ov" width="1280" height="1280"></canvas></div><video id="vid" src="aula.mp4" muted loop playsinline preload="metadata" hidden></video></div>
+        <canvas id="lupa" width="360" height="360" role="img" aria-label="Lupa no leucócito escolhido" hidden></canvas>
+      </div>
+      <div class="ctl">
+        <button class="btn go" id="next">Próximo campo →</button>
+        <button class="btn dk" id="zoomBtn">Aumentar 2×</button>
+        <div class="pad" id="pad" hidden><button data-d="l" aria-label="Mover para a esquerda">←</button><button data-d="u" aria-label="Mover para cima">↑</button><button data-d="d" aria-label="Mover para baixo">↓</button><button data-d="r" aria-label="Mover para a direita">→</button></div>
+        <label class="sw" id="studySw"><input type="checkbox" id="study" checked><span>Modo estudo</span></label>
+        <span class="fieldno" id="fieldNo">Campo 1</span>
+      </div>
+      <div class="chap" id="chap" hidden><button data-s="0">Zona grossa</button><button data-s="10.7">Zona boa</button><button data-s="34.7">Borda final</button><button id="vidPlay">Pausar</button><p>Vídeo real da aula, sem áudio, em trechos acelerados 1,5×.</p></div>
+      <div class="map" id="map" hidden><svg id="mapSvg" viewBox="-900 -300 13800 4800" preserveAspectRatio="none" role="img" aria-label="Mapa da lâmina: toque para ir até um ponto"></svg><div class="maplab"><span>Cabeça: grossa</span><span>Corpo: conte aqui</span><span>Cauda e borda</span></div></div>
+      <p class="hint" id="hint" aria-live="polite"></p>
+    </div>
+    <div class="sheet" id="sheet">
+      <div id="p-morfologia"></div>
+      <div id="p-leucocitos" hidden></div>
+      <div id="p-plaquetas" hidden></div>
+    </div>
+  </section>
+  <section class="wrap page" id="atlas" hidden></section>
+  <section class="wrap page" id="guia" hidden></section>
+  <section class="wrap page" id="sim" hidden></section>
+</main>
+<footer class="foot"><p>Lâminas, hemogramas e células são simulados para estudo. Modo estudo dá retorno na hora; desligado, funciona como prova e corrige só no fim. Referências editáveis no Guia de prova. Vídeo da lâmina real: <a class="vlink" href="#video">Leucócitos → Vídeo da aula</a>.</p></footer>
+<script>
+{
+const S=640,K=2,CX=320,CY=320,FR=306,TAU=Math.PI*2;
+const $=s=>document.querySelector(s);
+const fmt=(v,d=1)=>Number(v).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const int=v=>Math.round(v).toLocaleString('pt-BR');
+const num=s=>parseFloat(String(s).trim().replace(',','.'));
+const list=a=>a.length<2?(a[0]||''):a.slice(0,-1).join(', ')+' e '+a[a.length-1];
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function gauss(R){let u=0;while(!u)u=R();return Math.sqrt(-2*Math.log(u))*Math.cos(TAU*R())}
+function poisson(R,l){const L=Math.exp(-l);let k=0,p=1;do{k++;p*=R()}while(p>L);return k-1}
+const angd=(a,b)=>((a-b+Math.PI)%TAU+TAU)%TAU-Math.PI;
+
+const WT=[{k:'b',n:'Bastonete',a:'Bast'},{k:'s',n:'Segmentado',a:'Seg'},{k:'e',n:'Eosinófilo',a:'Eos'},{k:'ba',n:'Basófilo',a:'Baso'},{k:'l',n:'Linfócito',a:'Linf'},{k:'m',n:'Monócito',a:'Mono'}];
+const NAME={b:'Bastonete',s:'Neutrófilo segmentado',e:'Eosinófilo',ba:'Basófilo',l:'Linfócito',m:'Monócito'};
+const ABBR=Object.fromEntries(WT.map(t=>[t.k,t.a]));
+const TIP={b:'núcleo em bastão, “C” ou “S”, sem lóbulos separados',s:'núcleo com 3 a 5 lóbulos unidos por filamentos',e:'grânulos grandes alaranjados e núcleo em “óculos”',ba:'grânulos roxo-escuros grossos por cima do núcleo',l:'pequeno, núcleo redondo e denso, pouco citoplasma azul',m:'o maior, núcleo em rim ou dobrado, citoplasma cinza-azulado'};
+const POIK={cod:'Codócito (em alvo)',esf:'Esferócito',eli:'Eliptócito / ovalócito',dac:'Dacriócito (em lágrima)',dre:'Drepanócito (em foice)',esq:'Esquizócito (fragmento)',equ:'Equinócito (crenado)',aca:'Acantócito'};
+const POIKP={cod:'codócitos',esf:'esferócitos',eli:'eliptócitos',dac:'dacriócitos',dre:'drepanócitos',esq:'esquizócitos',equ:'equinócitos',aca:'acantócitos'};
+const INC={hj:'Corpúsculo de Howell-Jolly',cab:'Anel de Cabot',pb:'Pontilhado basófilo'};
+const INCP={hj:'corpúsculos de Howell-Jolly',cab:'anéis de Cabot',pb:'pontilhado basófilo'};
+
+const DEF={hm:[4.1,5.1],hb:[12,16],ht:[36,46],vcm:[80,99],hcm:[29,32],chcm:[31.5,35.5],rdw:[10,15],leu:[3800,10000],plt:[150000,450000],b:[0,5],s:[40,70],e:[1,5],ba:[0,2],l:[20,45],m:[2,10]};
+const REFL={hm:['Hemácias','milhões/µL'],hb:['Hemoglobina','g/dL'],ht:['Hematócrito','%'],vcm:['VCM','fL'],hcm:['HCM','pg'],chcm:['CHCM','g/dL'],rdw:['RDW','%'],leu:['Leucócitos','/µL'],plt:['Plaquetas','/µL'],b:['Bastonetes','%'],s:['Segmentados','%'],e:['Eosinófilos','%'],ba:['Basófilos','%'],l:['Linfócitos','%'],m:['Monócitos','%']};
+let REF=JSON.parse(JSON.stringify(DEF));
+try{const sv=JSON.parse(localStorage.getItem('hemato-ref')||'null');if(sv)for(const k in DEF)if(Array.isArray(sv[k])&&sv[k].length==2&&sv[k].every(Number.isFinite))REF[k]=sv[k]}catch(e){}
+const fr=v=>v>=1000?int(v):String(v).replace('.',',');
+const rng=k=>`${fr(REF[k][0])}–${fr(REF[k][1])}`;
+
+const CASES=[
+{nome:'Hemograma sem alterações',hm:4.70,hb:14.2,ht:42.5,rdw:12.8,leu:7200,plt:260000,sz:1,pal:.36,poik:[],inc:[],pol:0,ex:[.6,.8],diff:{b:3,s:57,e:3,ba:1,l:30,m:6},
+ nota:'Índices dentro da referência. Hemácias do mesmo tamanho, com halo central de cerca de 1/3 do diâmetro, sem poiquilócitos e sem inclusões.'},
+{nome:'Anemia ferropriva',hm:4.20,hb:8.6,ht:29.0,rdw:18.5,leu:6800,plt:480000,sz:.84,pal:.62,poik:[['eli',.08],['dac',.04],['cod',.04]],inc:[],pol:0,ex:[.42,.58],eliP:'eliptócitos (em lápis)',eli1:'Eliptócito em lápis',mentzer:1,diff:{b:2,s:60,e:4,ba:.5,l:28,m:5.5},
+ nota:'Falta ferro para fazer hemoglobina: a célula fica pequena (microcitose) e pálida, com halo central grande (hipocromia). O RDW alto mostra tamanhos variados. Eliptócitos estreitos, “em lápis”, são típicos, e a plaquetose reativa é comum.'},
+{nome:'Traço talassêmico beta',hm:5.80,hb:11.4,ht:36.0,rdw:14.0,leu:8100,plt:230000,sz:.78,pal:.5,poik:[['cod',.12]],inc:[['pb',.05]],pol:0,ex:[.6,.8],mentzer:1,diff:{b:2,s:55,e:2,ba:.5,l:34,m:6.5},
+ nota:'Microcitose acentuada com hemácias em número normal ou alto e RDW normal, o contrário da ferropriva. Codócitos e pontilhado basófilo reforçam a suspeita.'},
+{nome:'Anemia megaloblástica (B12 ou folato)',hm:2.40,hb:9.0,ht:27.6,rdw:21.0,leu:3600,plt:110000,sz:1.2,pal:.3,poik:[['eli',.12],['dac',.05],['esq',.03]],inc:[['hj',.03],['cab',.02],['pb',.03]],pol:0,ex:[.7,.82],eliP:'macro-ovalócitos',eli1:'Macro-ovalócito',hiper:.4,diff:{b:1,s:48,e:2,ba:.5,l:42,m:6.5},
+ nota:'A síntese de DNA falha e as células ficam grandes: macro-ovalócitos, RDW alto, inclusões (Howell-Jolly, anel de Cabot, pontilhado) e neutrófilos hipersegmentados. O HCM sobe porque a célula é maior, mas o CHCM é normal: continua normocrômica. Pancitopenia é comum.'},
+{nome:'Esferocitose hereditária',hm:3.90,hb:11.6,ht:32.0,rdw:16.5,leu:7900,plt:280000,sz:1,pal:.34,poik:[['esf',.25]],inc:[],pol:.06,ex:[.6,.8],diff:{b:3,s:60,e:2,ba:.5,l:29,m:5.5},
+ nota:'Esferócitos são pequenos, densos e sem halo central. É o cenário clássico de CHCM aumentado (hipercromia). A policromasia vem da medula respondendo à hemólise.'},
+{nome:'Anemia falciforme',hm:2.70,hb:8.1,ht:24.0,rdw:19.0,leu:12800,plt:420000,sz:1,pal:.36,poik:[['dre',.1],['cod',.1]],inc:[['hj',.03]],pol:.06,ex:[.6,.8],diff:{b:6,s:68,e:1,ba:.5,l:19,m:5.5},
+ nota:'A HbS polimeriza e deforma a hemácia em foice. Codócitos acompanham, e o Howell-Jolly aparece porque o baço deixa de funcionar (autoesplenectomia). Normocítica e normocrômica, com RDW alto.'},
+{nome:'Intoxicação por chumbo',hm:4.10,hb:10.2,ht:32.0,rdw:15.8,leu:7000,plt:240000,sz:.9,pal:.52,poik:[['cod',.04]],inc:[['pb',.12]],pol:0,ex:[.6,.8],diff:{b:2,s:56,e:.3,ba:.5,l:35,m:6.2},
+ nota:'O chumbo inibe enzimas da síntese do heme e a pirimidina 5′-nucleotidase, que degrada RNA. O RNA que sobra se agrega e aparece como pontilhado basófilo grosseiro e abundante.'},
+{nome:'Pós-esplenectomia',hm:4.50,hb:13.5,ht:40.5,rdw:13.5,leu:9800,plt:620000,sz:1,pal:.36,poik:[['cod',.06],['aca',.04]],inc:[['hj',.04]],pol:0,ex:[.6,.8],diff:{b:3,s:55,e:5,ba:1,l:30,m:6},
+ nota:'Sem baço para retirar inclusões e “aparar” a membrana, aparecem Howell-Jolly, codócitos e acantócitos. Plaquetose é esperada.'},
+{nome:'Anemia hemolítica microangiopática',hm:3.20,hb:9.6,ht:29.0,rdw:17.5,leu:9000,plt:45000,sz:1,pal:.36,poik:[['esq',.08],['esf',.04]],inc:[],pol:.05,ex:[.6,.8],diff:{b:5,s:70,e:.4,ba:.3,l:19,m:5.3},
+ nota:'As hemácias se rompem na fibrina de vasos pequenos: esquizócitos (fragmentos) e alguns microesferócitos, com plaquetopenia. Pense em PTT, SHU ou CIVD.'},
+{nome:'Hepatopatia crônica',hm:3.80,hb:12.3,ht:38.4,rdw:14.5,leu:5200,plt:95000,sz:1.07,pal:.34,poik:[['cod',.08],['aca',.05]],inc:[],pol:0,ex:[.6,.8],diff:{b:2,s:50,e:3,ba:.5,l:38,m:6.5},
+ nota:'Alterações nos lipídios da membrana geram codócitos e acantócitos, com macrocitose leve. A plaquetopenia vem do baço aumentado (hiperesplenismo).'},
+{nome:'Lâmina da aula de 09/12',aula:1,hm:4.72,hb:13.3,ht:41.5,rdw:16.2,leu:7000,plt:250000,sz:1,pal:.44,poik:[['eli',.04],['equ',.05]],inc:[],pol:0,ex:[.55,.75],diff:{b:5,s:45,e:1,ba:1,l:44,m:4},
+ nota:'Números do caderno da aula: Hm 4,72; Hb 13,3; Ht 41,5 (VCM 87,9; HCM 28,2; CHCM 32,0), anisocitose anotada e diferencial com 45% de neutrófilos, 1% de eosinófilos, 1% de basófilos, 44% de linfócitos e 4% de monócitos. Com HCM de referência 29–32, o 28,2 fica abaixo: hipocromia leve com CHCM normal. Se a referência da prova for 27–32 ou 28–32, fica normocrômica (mude no Guia de prova). RDW, leucócitos totais, plaquetas e poiquilócitos foram montados a partir das fotos e não são o gabarito oficial.'}];
+const caseName=i=>CASES[i].aula?'Lâmina da aula':`Lâmina ${i+1}`;
+const AULA=CASES.findIndex(c=>c.aula);
+
+const idx=c=>({vcm:c.ht/c.hm*10,hcm:c.hb/c.hm*10,chcm:c.hb/c.ht*100});
+function classify(c){const i=idx(c);return{...i,
+ tam:i.vcm<REF.vcm[0]?'Microcítica':i.vcm>REF.vcm[1]?'Macrocítica':'Normocítica',
+ cor:(i.chcm<REF.chcm[0]||i.hcm<REF.hcm[0])?'Hipocrômica':i.chcm>REF.chcm[1]?'Hipercrômica':'Normocrômica',
+ ani:c.rdw>REF.rdw[1]?'Anisocitose':'Isocitose'}}
+
+const BENCH=['morfologia','leucocitos','plaquetas'];
+const MODES={facil:{nome:'Fácil',views:['campos'],auto:1,manual:0,help:1},medio:{nome:'Mediano',views:['campos','varredura'],auto:0,manual:0,help:1},dia:{nome:'Dia da prova',views:['varredura'],auto:-1,manual:1,help:0}};
+const EX=()=>!!(state.ex&&state.ex.on);
+const bm=()=>state.tab=='simulacao'?(EX()?state.ex.part:'sim'):state.tab;
+const zoneHelp=()=>!(EX()&&!MODES[state.ex.mode].help);
+const newLk=()=>{const L=freshLk();if(EX()&&MODES[state.ex.mode].manual){L.manual=true;L.target=200}return L};
+const freshLk=()=>({c:{b:0,s:0,e:0,ba:0,l:0,m:0},n:0,target:100,log:[],done:false,ext:false});
+const state={tab:'morfologia',ci:0,cs:null,seed:(Math.random()*1e9)|0,study:true,fi:{},fd:{},sel:null,tip:null,lk:freshLk(),pl:null,zoom:1,pan:[0,0],view:'campos',ex:null};
+function resetModes(){state.lk=newLk();state.pl={fields:[],q:new Set(),p:new Set(),auto:EX()?MODES[state.ex.mode].auto==1:(state.pl&&!state.pl.ex?state.pl.auto:false),ex:EX(),last:''};state.fi={morfologia:0,leucocitos:0,plaquetas:0};state.fd={};state.sel=null;state.tip=null}
+
+/* ---------- desenho das células ---------- */
+function blob(x,y,r,R,amp,n,fn){amp=amp??.04;n=n||56;const p=new Path2D(),f1=R()*TAU,f2=R()*TAU,k1=2+(R()*2|0),k2=3+(R()*3|0);
+ for(let i=0;i<n;i++){const t=i/n*TAU;let rr=r*(1+amp*Math.sin(k1*t+f1)+amp*.5*Math.sin(k2*t+f2));if(fn)rr*=fn(t);const px=x+rr*Math.cos(t),py=y+rr*Math.sin(t);i?p.lineTo(px,py):p.moveTo(px,py)}
+ p.closePath();return p}
+function sickle(r,R){const p=new Path2D(),A=r*1.3,sw=2.2+R()*.3,N=36,top=[],bot=[];
+ for(let i=0;i<=N;i++){const u=i/N,a=-sw/2+u*sw,w=r*.34*Math.pow(Math.sin(Math.PI*u),.75)+.4,cx=A*Math.cos(a)-A*.73,cy=A*Math.sin(a);top.push([cx+w*Math.cos(a),cy+w*Math.sin(a)]);bot.push([cx-w*Math.cos(a),cy-w*Math.sin(a)])}
+ top.forEach(([x,y],i)=>i?p.lineTo(x,y):p.moveTo(x,y));for(let i=bot.length-1;i>=0;i--)p.lineTo(bot[i][0],bot[i][1]);p.closePath();return p}
+function frag(r,R){const p=new Path2D(),rr=r*.8,a0=R()*TAU,sw=3.4+R()*1.2,N=30;
+ for(let i=0;i<=N;i++){const a=a0+sw*i/N,q=rr*(1+.04*Math.sin(5*a));i?p.lineTo(Math.cos(a)*q,Math.sin(a)*q):p.moveTo(Math.cos(a)*q,Math.sin(a)*q)}
+ const am=a0+sw/2+Math.PI;p.lineTo(Math.cos(am)*rr*.12,Math.sin(am)*rr*.12);p.closePath();return p}
+const col=(a,j,al=1)=>`rgba(${a[0]+j|0},${a[1]+j*.8|0},${a[2]+j*.8|0},${al})`;
+/* hemácias: cores de "filtro" pintadas em multiply sobre o fundo pêssego, como nas fotos da aula; sobreposições escurecem */
+const RC={pale:[240,230,246],body:[210,184,222],edge:[180,146,192]};
+function drawRBC(g,c){
+ const R=mulberry(c.seed),j=(R()-.5)*12,r=c.r;let p,dense=false,target=false,pal=Math.max(.12,Math.min(.75,c.pal)),cols=RC,rr=r;
+ g.save();g.translate(c.x,c.y);g.rotate(c.rot);
+ switch(c.k){
+  case 'eli':g.scale(1,c.ex);p=blob(0,0,r*1.08,R,.025);rr=r*1.08;break;
+  case 'dac':p=blob(0,0,r*.92,R,.025,72,t=>1+.9*Math.max(0,Math.cos(t))**12);rr=r*.92;break;
+  case 'dre':p=sickle(r,R);dense=true;break;
+  case 'esq':p=frag(r,R);dense=true;rr=r*.8;break;
+  case 'equ':p=blob(0,0,r,R,.012,140,t=>1+.11*Math.max(0,Math.cos((c.n||12)*t))**3);break;
+  case 'aca':{const sp=[...Array(5+(R()*3|0))].map(()=>[R()*TAU,.18+R()*.25]);p=blob(0,0,r*.8,R,.02,160,t=>1+sp.reduce((s,[a,h])=>s+h*Math.exp(-((angd(t,a)/.13)**2)),0));dense=true;rr=r*.8;break}
+  case 'esf':p=blob(0,0,r*.78,R,.02);dense=true;rr=r*.78;break;
+  case 'pol':p=blob(0,0,r*1.1,R,.03);rr=r*1.1;cols={pale:[222,218,250],body:[198,190,242],edge:[174,162,226]};pal=.16;break;
+  case 'cod':p=blob(0,0,r,R,.03);target=true;break;
+  default:p=blob(0,0,r,R,.035);
+ }
+ const gr=g.createRadialGradient(0,0,0,0,0,rr);
+ if(dense){gr.addColorStop(0,col([198,162,206],j));gr.addColorStop(.7,col([186,146,194],j));gr.addColorStop(1,col([170,124,178],j))}
+ else if(target){const B=col(cols.body,j),P=col(cols.pale,j);gr.addColorStop(0,B);gr.addColorStop(.2,B);gr.addColorStop(.3,P);gr.addColorStop(.5,P);gr.addColorStop(.62,B);gr.addColorStop(.9,col(cols.body,j-8));gr.addColorStop(1,col(cols.edge,j))}
+ else{const body=pal>.5?[226,208,236]:cols.body;gr.addColorStop(0,col(cols.pale,j));gr.addColorStop(pal*.7,col(cols.pale,j));gr.addColorStop(Math.min(.92,pal*1.22+.06),col(body,j));gr.addColorStop(.93,col(body,j-10));gr.addColorStop(1,col(cols.edge,j))}
+ g.globalCompositeOperation='multiply';g.fillStyle=gr;g.fill(p);g.lineWidth=.7;g.strokeStyle='rgba(120,70,120,.35)';g.stroke(p);g.globalCompositeOperation='source-over';
+ if(c.inc&&c.inc.length){g.save();g.clip(p);for(const t of c.inc)inclusion(g,t,rr,R);g.restore()}
+ g.restore()}
+function inclusion(g,t,r,R){
+ if(t=='hj'){const a=R()*TAU,d=r*(.3+R()*.3),x=Math.cos(a)*d,y=Math.sin(a)*d,s=Math.max(1.7,r*.15),gg=g.createRadialGradient(x-s*.3,y-s*.3,0,x,y,s);gg.addColorStop(0,'#5d3679');gg.addColorStop(1,'#2a103e');g.fillStyle=gg;g.beginPath();g.arc(x,y,s,0,TAU);g.fill()}
+ else if(t=='cab'){g.strokeStyle='rgba(96,46,122,.85)';g.lineWidth=.9;g.beginPath();const a=r*.62,rot=R()*TAU,fig=R()<.5;for(let i=0;i<=64;i++){const u=i/64*TAU;let x,y;if(fig){const d=1+Math.sin(u)**2;x=a*Math.cos(u)/d;y=a*Math.sin(u)*Math.cos(u)/d}else{x=a*Math.cos(u);y=a*.7*Math.sin(u)}const X=x*Math.cos(rot)-y*Math.sin(rot),Y=x*Math.sin(rot)+y*Math.cos(rot);i?g.lineTo(X,Y):g.moveTo(X,Y)}g.stroke()}
+ else{const n=22+(R()*18|0);for(let i=0;i<n;i++){const a=R()*TAU,d=Math.sqrt(R())*r*.86;g.fillStyle=`rgba(${60+R()*30|0},${50+R()*20|0},${130+R()*30|0},.85)`;g.beginPath();g.arc(Math.cos(a)*d,Math.sin(a)*d,.55+R()*.5,0,TAU);g.fill()}}}
+function drawPlt(g,c){const R=mulberry(c.seed);g.save();g.translate(c.x,c.y);g.rotate(R()*TAU);const p=blob(0,0,c.r,R,.16,24);g.fillStyle='rgba(176,128,200,.85)';g.fill(p);g.save();g.clip(p);const n=5+(R()*5|0);for(let i=0;i<n;i++){const a=R()*TAU,d=R()*c.r*.55;g.fillStyle=`rgba(${108+R()*30|0},${36+R()*20|0},${128+R()*30|0},.92)`;g.beginPath();g.arc(Math.cos(a)*d,Math.sin(a)*d,.6+R()*.8,0,TAU);g.fill()}g.restore();g.restore()}
+function cyto(g,R,r,c1,c2){const p=blob(0,0,r,R,.035,64),gr=g.createRadialGradient(-r*.2,-r*.2,0,0,0,r);gr.addColorStop(0,c1);gr.addColorStop(1,c2);g.fillStyle=gr;g.fill(p);g.strokeStyle='rgba(110,70,130,.28)';g.lineWidth=.8;g.stroke(p);return p}
+function dots(g,R,n,rad,r0,r1,cl,test){for(let i=0;i<n;i++){const a=R()*TAU,d=Math.sqrt(R())*rad,x=Math.cos(a)*d,y=Math.sin(a)*d;if(test&&!test(x,y))continue;g.fillStyle=typeof cl=='function'?cl():cl;g.beginPath();g.arc(x,y,r0+R()*(r1-r0),0,TAU);g.fill()}}
+function chrom(g,R,path,rad,base,dark,light,n){g.save();g.clip(path);g.fillStyle=base;g.fill(path);dots(g,R,n,rad,1,2.6,dark);dots(g,R,n*.6|0,rad,.5,1.4,light);g.restore();g.strokeStyle='rgba(40,10,60,.35)';g.lineWidth=.6;g.stroke(path)}
+function lobes(R,n,rad,lr,sw){const p=new Path2D(),c=[],a0=R()*TAU;for(let i=0;i<n;i++){const a=a0+sw*i/(n-1),d=rad*(.88+R()*.24),x=Math.cos(a)*d,y=Math.sin(a)*d,rx=lr*(.88+R()*.24),ry=lr*(.72+R()*.2),rot=R()*Math.PI;p.moveTo(x+rx*Math.cos(rot),y+rx*Math.sin(rot));p.ellipse(x,y,rx,ry,rot,0,TAU);c.push([x,y,rx])}return{p,c}}
+function fil(g,c,color){g.strokeStyle=color;g.lineWidth=1.3;g.beginPath();for(let i=1;i<c.length;i++){g.moveTo(c[i-1][0],c[i-1][1]);g.lineTo(c[i][0],c[i][1])}g.stroke()}
+function band(g,R,r,NB,ND,NL){const pts=[];if(R()<.3){for(let i=0;i<=30;i++){const u=i/30;pts.push([(u-.5)*r*1.1,Math.sin(u*TAU)*r*.28])}}else{const a0=R()*TAU,sw=3.3+R()*.9,rad=r*.4;for(let i=0;i<=30;i++){const a=a0+sw*i/30;pts.push([Math.cos(a)*rad,Math.sin(a)*rad])}}
+ g.lineCap='round';g.lineJoin='round';g.lineWidth=r*.27;g.strokeStyle=NB;g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke();
+ for(let i=0;i<90;i++){const k=R()*29|0,[x0,y0]=pts[k],[x1,y1]=pts[k+1],dx=x1-x0,dy=y1-y0,L=Math.hypot(dx,dy)||1,o=(R()-.5)*r*.2,f=R();g.fillStyle=R()<.6?ND:NL;g.beginPath();g.arc(x0+dx*f-dy/L*o,y0+dy*f+dx/L*o,.6+R()*1.4,0,TAU);g.fill()}}
+/* núcleos magenta-violeta como na coloração da aula (amostra das fotos: ~ rgb 167,77,151) */
+function drawWBC(g,w){const R=mulberry(w.seed),r=w.r,NB='#8a3a8e',ND='rgba(80,18,86,.5)',NL='rgba(205,140,195,.3)';g.save();g.translate(w.x,w.y);g.rotate(R()*TAU);
+ if(w.t=='s'||w.t=='b'){cyto(g,R,r,'#f0d4d8','#e2b9c4');dots(g,R,220,r*.92,.45,.85,'rgba(190,120,160,.45)');
+  if(w.t=='b')band(g,R,r,NB,ND,NL);else{const n=w.hip?6:(R()<.5?3:4),L=w.hip?lobes(R,6,r*.5,r*.16,4.6):n==3?lobes(R,3,r*.42,r*.23,2.9+R()*.4):lobes(R,4,r*.42,r*.2,3.5+R()*.4);fil(g,L.c,NB);chrom(g,R,L.p,r,NB,ND,NL,120)}}
+ else if(w.t=='e'){cyto(g,R,r,'#f3dccf','#eac7b8');const L=lobes(R,2,r*.3,r*.27,2.9+R()*.4);fil(g,L.c,'#7d3d8e');chrom(g,R,L.p,r,'#7d3d8e',ND,NL,60);dots(g,R,200,r*.93,1.2,1.7,()=>`rgb(${220+R()*24|0},${92+R()*40|0},${52+R()*24|0})`,(x,y)=>!L.c.some(([cx,cy,cr])=>Math.hypot(x-cx,y-cy)<cr)||R()<.2)}
+ else if(w.t=='ba'){cyto(g,R,r,'#eadbea','#dccbe0');const L=lobes(R,R()<.5?2:3,r*.3,r*.25,3);fil(g,L.c,'#86669f');chrom(g,R,L.p,r,'#86669f','rgba(70,40,100,.35)',NL,40);dots(g,R,62,r*.88,1.5,2.5,()=>`rgba(${38+R()*22|0},${14+R()*14|0},${62+R()*26|0},.92)`)}
+ else if(w.t=='l'){cyto(g,R,r,'#c8d2ee','#a9b8e0');if(w.big)dots(g,R,6,r*.85,.8,1.2,'rgba(170,50,120,.8)');const p=blob((R()-.5)*r*.2,(R()-.5)*r*.2,w.big?r*.68:r*.8,R,.05,48);chrom(g,R,p,r,'#62287e','rgba(40,6,56,.55)','rgba(150,90,175,.3)',90)}
+ else{cyto(g,R,r,'#d2c8de','#bcb0d2');dots(g,R,170,r*.92,.4,.7,'rgba(160,110,175,.35)');for(let i=0,k=2+(R()*5|0);i<k;i++){const a=R()*TAU,d=r*(.6+R()*.25),s=1.2+R()*1.5;g.fillStyle='rgba(238,240,250,.9)';g.strokeStyle='rgba(120,110,150,.4)';g.lineWidth=.5;g.beginPath();g.arc(Math.cos(a)*d,Math.sin(a)*d,s,0,TAU);g.fill();g.stroke()}
+  const tn=R()*TAU,p=blob(-Math.cos(tn)*r*.1,-Math.sin(tn)*r*.1,r*.58,R,.05,72,t=>(1-.4*Math.exp(-((angd(t,tn)/.5)**2)))*(1-.16*Math.sin(t)**2));chrom(g,R,p,r,'#9558a2','rgba(90,30,105,.42)','rgba(215,180,230,.35)',130)}
+ g.restore()}
+
+/* ---------- geração do campo ---------- */
+function genField(mode){
+ const c=state.cs,m=BENCH.indexOf(mode),fi=state.fi[mode],R=mulberry(state.seed+state.ci*1000003+m*77773+fi*92821+(c.v||0)*7919);
+ const fd={rbc:[],wbc:[],plt:[],q:fi%4,seed:R()*1e9|0};
+ const nW=mode=='leucocitos'?3+(R()*3|0):(R()<.3?1:0),keys=Object.keys(c.diff),tot=keys.reduce((a,k)=>a+c.diff[k],0);
+ for(let i=0;i<nW;i++){let u=R()*tot,t='s';for(const k of keys){u-=c.diff[k];if(u<=0){t=k;break}}
+  const big=t=='l'&&R()<.25,hip=t=='s'&&R()<(c.hiper||0),r={b:21,s:21.5,e:23,ba:19.5,l:big?18.5:15,m:27}[t]*(.93+R()*.14);
+  for(let k=0;k<300;k++){const a=R()*TAU,d=Math.sqrt(R())*(FR-r-10),x=CX+Math.cos(a)*d,y=CY+Math.sin(a)*d;if(fd.wbc.every(w=>Math.hypot(w.x-x,w.y-y)>w.r+r+14)){fd.wbc.push({t,x,y,r,big,hip,seed:R()*1e9|0});break}}}
+ const base=13*c.sz,sd=Math.max(.025,(c.rdw-11)*.017),G=60,grid=new Map();
+ for(let k=0;k<7000;k++){
+  let r=base*(1+gauss(R)*sd);r=Math.min(base*1.5,Math.max(base*.62,r));
+  const a=R()*TAU,d=Math.sqrt(R())*(FR+r*.4),x=CX+Math.cos(a)*d,y=CY+Math.sin(a)*d;
+  let kind='n',u=R();for(const [t,f] of c.poik){if(u<f){kind=t;break}u-=f}
+  if(kind=='n'&&R()<c.pol)kind='pol';
+  const cr=r*(kind=='dac'?1.25:kind=='dre'?1.2:1);
+  if(fd.wbc.some(w=>Math.hypot(w.x-x,w.y-y)<w.r+cr*.8))continue;
+  const gi=Math.floor(x/G),gj=Math.floor(y/G);let ok=true;
+  for(let di=-1;di<=1&&ok;di++)for(let dj=-1;dj<=1&&ok;dj++){const L=grid.get(gi+di+','+(gj+dj));if(L)for(const o of L)if(Math.hypot(o.x-x,o.y-y)<(o.cr+cr)*.9){ok=false;break}}
+  if(!ok)continue;
+  const cell={x,y,r,cr,rot:R()*TAU,k:kind,inc:[],seed:R()*1e9|0,pal:c.pal+gauss(R)*.035,edge:d>FR-2};
+  if(kind=='eli')cell.ex=c.ex[0]+R()*(c.ex[1]-c.ex[0]);
+  if(kind=='equ')cell.n=10+(R()*5|0);
+  for(const [t,f] of c.inc)if(R()<f)cell.inc.push(t);
+  fd.rbc.push(cell);const kk=gi+','+gj;(grid.get(kk)||grid.set(kk,[]).get(kk)).push(cell)}
+ const lam=fd.rbc.filter(o=>!o.edge).length*c.plt/(c.hm*1e6),np=poisson(R,lam);
+ for(let i=0;i<np;i++){const prev=fd.plt[fd.plt.length-1],cl=prev&&R()<.22;/* às vezes em duplas ou trios, como nas fotos */
+  for(let k=0;k<400;k++){const r=(c.pltBig?3.7:2.6)+R()*1.6;let x,y;
+   if(cl&&k<40){const a=R()*TAU;x=prev.x+Math.cos(a)*(prev.r+r+.8);y=prev.y+Math.sin(a)*(prev.r+r+.8)}else{const a=R()*TAU,d=Math.sqrt(R())*(FR-8);x=CX+Math.cos(a)*d;y=CY+Math.sin(a)*d}
+   if(Math.hypot(x-CX,y-CY)>FR-6)continue;
+   if(fd.wbc.some(w=>Math.hypot(w.x-x,w.y-y)<w.r+5))continue;
+   if(!(cl&&k<40)&&k<250&&fd.rbc.some(o=>Math.hypot(o.x-x,o.y-y)<o.r+r*.6))continue;
+   if(fd.plt.some(p=>Math.hypot(p.x-x,p.y-y)<p.r+r+.5))continue;
+   fd.plt.push({x,y,r,seed:R()*1e9|0});break}}
+ return fd}
+
+const slide=$('#slide'),ov=$('#ov'),eye=$('#eye'),stage=$('#stage');
+const off=document.createElement('canvas');off.width=off.height=S*K;
+function fieldBg(g,x,y,rad){const bg=g.createRadialGradient(x-rad*.2,y-rad*.26,rad*.03,x,y,rad*1.05);bg.addColorStop(0,'#f9dcc3');bg.addColorStop(.6,'#f2c8a8');bg.addColorStop(1,'#e7b291');return bg}
+function renderField(fd){const g=off.getContext('2d');g.setTransform(K,0,0,K,0,0);g.globalCompositeOperation='source-over';g.fillStyle=fieldBg(g,CX,CY,FR);g.fillRect(0,0,S,S);
+ const R=mulberry(fd.seed);for(let i=0;i<900;i++){g.fillStyle=`rgba(150,90,90,${R()*.07})`;g.fillRect(R()*S,R()*S,1.2,1.2)}
+ for(const c of fd.rbc)drawRBC(g,c);for(const p of fd.plt)drawPlt(g,p);for(const w of fd.wbc)drawWBC(g,w);
+ const o=slide.getContext('2d');o.setTransform(1,0,0,1,0,0);o.fillStyle='#0a070c';o.fillRect(0,0,S*K,S*K);o.save();o.beginPath();o.arc(CX*K,CY*K,FR*K,0,TAU);o.clip();
+ o.filter='blur(0.9px)';o.drawImage(off,0,0);o.filter='none';o.setTransform(K,0,0,K,0,0);
+ const hx=CX+(R()-.5)*FR*.8,hy=CY+(R()-.5)*FR*.8,hs=o.createRadialGradient(hx,hy,0,hx,hy,FR*.55);hs.addColorStop(0,'rgba(255,250,240,.16)');hs.addColorStop(1,'rgba(255,250,240,0)');o.fillStyle=hs;o.fillRect(0,0,S,S);
+ const vg=o.createRadialGradient(CX,CY,FR*.68,CX,CY,FR);vg.addColorStop(0,'rgba(70,30,40,0)');vg.addColorStop(1,'rgba(70,30,40,.32)');o.fillStyle=vg;o.fillRect(0,0,S,S);o.restore()}
+
+/* ---------- sobreposição: marcas e rótulos ---------- */
+const quadOf=o=>o.y<CY?(o.x<CX?0:1):(o.x>=CX?2:3);
+function pill(o,x,y,txt,bg,k,b){const fs=13/k;o.font=`600 ${fs}px Archivo,system-ui,sans-serif`;const w=o.measureText(txt).width+fs*.9,h=fs*1.6,lo=b?b.lo:CX-FR+4,hi=b?b.hi:CX+FR-4,px=Math.max(lo,Math.min(hi-w,x-w/2)),py=Math.max(b?b.top:4,y-h);o.fillStyle=bg;o.beginPath();o.roundRect?o.roundRect(px,py,w,h,h/2):o.rect(px,py,w,h);o.fill();o.fillStyle='#fff';o.textBaseline='middle';o.fillText(txt,px+fs*.45,py+h/2)}
+function ring(o,x,y,r,color,lw,dash){o.strokeStyle=color;o.lineWidth=lw;o.setLineDash(dash||[]);o.beginPath();o.arc(x,y,r,0,TAU);o.stroke();o.setLineDash([])}
+function drawOverlay(){const o=ov.getContext('2d');o.setTransform(K,0,0,K,0,0);o.clearRect(0,0,S,S);if(isScan()){scanDraw();lupaDraw();return}if(isVideo())return;const t=bm(),fd=state.fd[t];if(!fd)return;
+ const k=Math.max(.25,(slide.getBoundingClientRect().width||S)/S),px=v=>v/k,V='#3a2166',OK='#0b7a63',BAD='#c0263d';
+ if(t=='plaquetas'){const P=state.pl;o.save();o.beginPath();o.arc(CX,CY,FR,0,TAU);o.clip();o.fillStyle='rgba(30,10,50,.17)';
+  [[0,0],[CX,0],[CX,CY],[0,CY]].forEach(([x,y],q)=>{if(q!=fd.q)o.fillRect(x,y,CX,CY)});
+  o.strokeStyle='rgba(20,10,30,.75)';o.lineWidth=px(1.5);o.beginPath();o.moveTo(CX,0);o.lineTo(CX,S);o.moveTo(0,CY);o.lineTo(S,CY);o.stroke();o.restore();
+  for(const i of P.q){const c=fd.rbc[i];o.fillStyle=V;o.strokeStyle='#fff';o.lineWidth=px(1.5);o.beginPath();o.arc(c.x,c.y,px(4),0,TAU);o.fill();o.stroke()}
+  for(const i of P.p){const c=fd.plt[i];ring(o,c.x,c.y,c.r+px(5),'#d4366a',px(2.2))}}
+ if(t=='leucocitos'){for(const w of fd.wbc){if(w.ans){const right=w.ans==w.t,cl=state.study?(right?OK:BAD):V;ring(o,w.x,w.y,w.r+px(4),cl,px(2));pill(o,w.x,w.y-w.r-px(6),ABBR[w.ans]+(state.study&&!right?' ✗':''),cl,k)}
+  if(state.sel===w)ring(o,w.x,w.y,w.r+px(8),'#c4365f',px(3),[px(6),px(4)])}}
+ if(t=='morfologia'&&state.tip){const h=state.tip,c=h.o;ring(o,c.x,c.y,(c.r||4)+px(5),'#c4365f',px(2.5));pill(o,c.x,c.y-(c.r||4)-px(8),cellName(h),V,k)}}
+function cellName(h){const c=state.cs,cl=classify(c);if(h.t=='p')return'Plaqueta';
+ if(h.t=='w'){const w=h.o;return w.hip?'Neutrófilo hipersegmentado':w.t=='l'&&w.big?'Linfócito (grande)':NAME[w.t]}
+ const o=h.o;let n=o.k=='n'?`Hemácia ${cl.tam=='Normocítica'?'':cl.tam.toLowerCase()+' '}${cl.cor=='Hipocrômica'?'hipocrômica':'com halo normal'}`:o.k=='pol'?'Policromatófilo':o.k=='eli'&&c.eli1?c.eli1:POIK[o.k];
+ if(o.inc.length)n+=' + '+list(o.inc.map(i=>INC[i].replace('Corpúsculo de ','')));return n}
+function hit(x,y){const fd=state.fd[bm()];let best=null,bd=1e9;
+ const test=(arr,t,pad)=>arr.forEach((o,i)=>{if(o.edge)return;const d=Math.hypot(o.x-x,o.y-y),q=d/(o.r+pad);if(q<1&&q<bd){bd=q;best={t,i,o}}});
+ test(fd.plt,'p',4);if(best)return best;test(fd.wbc,'w',2);if(best)return best;test(fd.rbc,'r',1);return best}
+const hint=s=>{$('#hint').textContent=s};
+const HINTS={morfologia:'Passe por alguns campos antes de concluir. No modo estudo, toque numa célula para ver o nome.',leucocitos:'Toque num leucócito e escolha o tipo nos botões ou nas teclas 1 a 6. Seta → passa de campo.',plaquetas:'Toque nas hemácias do quadrante claro e em todas as plaquetas do campo. Toque de novo para desmarcar.'};
+
+function onTap(x,y){const t=bm(),h=hit(x,y);
+ if(t=='morfologia'){if(!state.study){hint(EX()?'Na prova as células não são identificadas.':'No modo prova as células não são identificadas. Ligue o modo estudo para ver os nomes.');return}state.tip=h;hint(h?cellName(h):HINTS[t])}
+ else if(t=='leucocitos'){if(h&&h.t=='w'){state.sel=h.o;hint(h.o.ans?`Marcado como ${NAME[h.o.ans].toLowerCase()}. Escolha outro tipo para corrigir.`:'Agora escolha o tipo: 1 a 6.')}else if(h)hint(h.t=='p'?'Isso é uma plaqueta. Na diferencial, conte só leucócitos.':'Isso é uma hemácia. Na diferencial, conte só leucócitos.')}
+ else{const P=state.pl;if(!h)return;if(h.t=='p'){P.p.has(h.i)?P.p.delete(h.i):P.p.add(h.i)}else if(h.t=='r'){if(quadOf(h.o)!=state.fd[t].q){hint('Conte as hemácias só no quadrante claro. Célula sobre a linha: vale onde está o centro dela.');return}P.q.has(h.i)?P.q.delete(h.i):P.q.add(h.i)}else hint('Leucócito: não entra na contagem de plaquetas.');updPlt()}
+ drawOverlay()}
+
+/* ---------- varredura: a lâmina inteira, como nos vídeos da aula ---------- */
+const TS=400,XL=12000,YW=4200;
+const scan={x:1500,y:2000,res:1,cells:new Map(),tiles:new Map(),trail:[],zone:'',raf:0};
+const sc=()=>scan.res==1?.65:1;
+const isScan=()=>state.tab=='leucocitos'&&state.view=='varredura';
+const isVideo=()=>state.tab=='leucocitos'&&state.view=='video';
+function vnoise(x,y,sd){const h=(i,j)=>{let n=Math.imul(i,374761393)+Math.imul(j,668265263)+sd|0;n=Math.imul(n^n>>>13,1274126177);return((n^n>>>16)>>>0)/4294967296};
+ const i=Math.floor(x),j=Math.floor(y),fx=x-i,fy=y-j,sx=fx*fx*(3-2*fx),sy=fy*fy*(3-2*fy),a=h(i,j),b=h(i+1,j),c=h(i,j+1),d=h(i+1,j+1);return a+(b-a)*sx+(c-a)*sy+(a-b-c+d)*sx*sy}
+const edgeX=y=>XL-600+260*Math.sin(y/530)+140*Math.sin(y/170+1);
+const topY=x=>70+40*Math.sin(x/400),botY=x=>YW-70-40*Math.sin(x/333);
+function zoneAt(x,y){if(x<0||y<topY(x)||y>botY(x)||x>edgeX(y))return'vidro';if(x<2600)return'grossa';if(x<3900)return'transicao';if(x>edgeX(y)-900)return'borda';return'boa'}
+const ZN={vidro:['Fora do esfregaço','Aqui só tem vidro. Volte para o sangue.'],grossa:['Zona grossa','Hemácias empilhadas em cordões: aqui não se conta. Arraste a lâmina (ou use as setas) para a direita.'],transicao:['Transição','Ainda grossa. Continue avançando para a direita.'],boa:['Zona boa','Hemácias quase sem se tocar: é aqui que se conta, em zigue-zague.'],borda:['Borda final','Leucócitos grandes se acumulam aqui. Não conte só na borda.']};
+const filmPts=(()=>{const p=[];for(let x=0;x<=XL;x+=100)if(x<edgeX(topY(x)))p.push([x,Math.round(topY(x))]);for(let y=topY(XL);y<=botY(XL);y+=60)p.push([Math.round(edgeX(y)),Math.round(y)]);for(let x=XL;x>=0;x-=100)if(x<edgeX(botY(x)))p.push([x,Math.round(botY(x))]);return p})();
+const FILM=(()=>{const p=new Path2D();filmPts.forEach(([x,y],i)=>i?p.lineTo(x,y):p.moveTo(x,y));p.closePath();return p})();
+function newKind(R,c){let k='n',u=R();for(const [t,f] of c.poik){if(u<f){k=t;break}u-=f}if(k=='n'&&R()<c.pol)k='pol';return k}
+function pickW(R,c){const keys=Object.keys(c.diff),tot=keys.reduce((a,k)=>a+c.diff[k],0);let u=R()*tot,t='s';for(const k of keys){u-=c.diff[k];if(u<=0){t=k;break}}const big=t=='l'&&R()<.25,hip=t=='s'&&R()<(c.hiper||0);return{t,big,hip,r:{b:21,s:21.5,e:23,ba:19.5,l:big?18.5:15,m:27}[t]*(.93+R()*.14),seed:R()*1e9|0}}
+function tileCells(tx,ty){const key=tx+','+ty;let T=scan.cells.get(key);if(T)return T;
+ const c=state.cs,R=mulberry((state.seed^Math.imul(tx+97,73856093)^Math.imul(ty+97,19349663)^Math.imul(state.ci+1,83492791)^Math.imul((c.v||0)+1,2654435))>>>0),x0=tx*TS,y0=ty*TS,sd=state.seed&4095;
+ T={rbc:[],wbc:[],plt:[]};if(tx<0||ty<0||x0>XL||y0>YW){scan.cells.set(key,T);return T}
+ const nb=[[-1,0],[0,-1],[-1,-1],[1,-1]].map(([a,b])=>tileCells(tx+a,ty+b)),nbW=nb.flatMap(t=>t.wbc);scan.cells.set(key,T);
+ const zs=[[.5,.5],[0,0],[1,0],[0,1],[1,1]].map(([a,b])=>zoneAt(x0+a*TS,y0+b*TS));if(zs.every(z=>z=='vidro'))return T;
+ const nW=poisson(R,{boa:.38,transicao:.3,grossa:.3,borda:1.4,vidro:.25}[zs[0]]);
+ for(let i=0;i<nW;i++){const w=pickW(R,c);for(let k=0;k<60;k++){const x=x0+R()*TS,y=y0+R()*TS,z=zoneAt(x,y);if(z=='vidro')continue;if(T.wbc.every(o=>Math.hypot(o.x-x,o.y-y)>o.r+w.r+14)&&nbW.every(o=>Math.hypot(o.x-x,o.y-y)>o.r+w.r+14)){T.wbc.push({...w,x,y,zone:z});break}}}
+ const base=13*c.sz,sdv=Math.max(.025,(c.rdw-11)*.017),G=60,grid=new Map(),allW=[...T.wbc,...nbW];
+ for(const t of nb)for(const o of t.rbc){const kk=Math.floor(o.x/G)+','+Math.floor(o.y/G);(grid.get(kk)||grid.set(kk,[]).get(kk)).push(o)}
+ for(let k=0;k<2000;k++){const x=x0+R()*TS,y=y0+R()*TS,z=zoneAt(x,y);if(z=='vidro')continue;let pack=.92;
+  if(z=='grossa'||z=='transicao'){const f=z=='grossa'?0:(x-2600)/1300,n=vnoise(x/150,y/150,sd)*.8+vnoise(x/45,y/45,sd+9)*.2;if(Math.abs(n-.5)>.15+.45*f*f)continue;pack=.6+.32*f}
+  else if(z=='boa'&&k>900)continue;else if(z=='borda'&&(k>700||R()<.4))continue;
+  let r=base*(1+gauss(R)*sdv);r=Math.min(base*1.5,Math.max(base*.62,r));const kind=newKind(R,c),cr=r*(kind=='dac'?1.25:kind=='dre'?1.2:1);
+  if(allW.some(w=>Math.hypot(w.x-x,w.y-y)<w.r+cr*.8))continue;
+  const gi=Math.floor(x/G),gj=Math.floor(y/G);let ok=true;
+  for(let di=-1;di<=1&&ok;di++)for(let dj=-1;dj<=1&&ok;dj++){const L=grid.get(gi+di+','+(gj+dj));if(L)for(const o of L)if(Math.hypot(o.x-x,o.y-y)<(o.cr+cr)*pack){ok=false;break}}
+  if(!ok)continue;
+  const cell={x,y,r,cr,rot:R()*TAU,k:kind,inc:[],seed:R()*1e9|0,pal:c.pal+gauss(R)*.035};
+  if(kind=='eli')cell.ex=c.ex[0]+R()*(c.ex[1]-c.ex[0]);if(kind=='equ')cell.n=10+(R()*5|0);for(const [t,f] of c.inc)if(R()<f)cell.inc.push(t);
+  T.rbc.push(cell);const kk=gi+','+gj;(grid.get(kk)||grid.set(kk,[]).get(kk)).push(cell)}
+ const np=poisson(R,T.rbc.length*c.plt/(c.hm*1e6));
+ for(let i=0;i<np;i++){const x=x0+R()*TS,y=y0+R()*TS;if(zoneAt(x,y)!='vidro'&&!T.wbc.some(w=>Math.hypot(w.x-x,w.y-y)<w.r+5))T.plt.push({x,y,r:(c.pltBig?3.7:2.6)+R()*1.6,seed:R()*1e9|0})}
+ return T}
+function paintWorld(g,near,vis){for(const T of near)for(const c of T.rbc)if(vis(c))drawRBC(g,c);for(const T of near)for(const p of T.plt)if(vis(p))drawPlt(g,p);for(const T of near)for(const w of T.wbc)if(vis(w))drawWBC(g,w)}
+function nearTiles(tx,ty){const a=[];for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)a.push(tileCells(tx+dx,ty+dy));return a}
+function tileImg(tx,ty){const res=K*sc(),key=tx+','+ty+','+scan.res;let cv=scan.tiles.get(key);if(cv)return cv;
+ cv=document.createElement('canvas');cv.width=cv.height=Math.round(TS*res);const g=cv.getContext('2d'),x0=tx*TS,y0=ty*TS;g.setTransform(res,0,0,res,-x0*res,-y0*res);
+ g.fillStyle='#f8e4d4';g.fillRect(x0,y0,TS,TS);g.fillStyle='#f1c6a6';g.fill(FILM);
+ const R=mulberry((tx*7919+ty*104729+11)>>>0);for(let i=0;i<120;i++){g.fillStyle=`rgba(150,90,90,${R()*.07})`;g.fillRect(x0+R()*TS,y0+R()*TS,2,2)}
+ paintWorld(g,nearTiles(tx,ty),o=>o.x+o.r*2>x0&&o.x-o.r*2<x0+TS&&o.y+o.r*2>y0&&o.y-o.r*2<y0+TS);
+ scan.tiles.set(key,cv);while(scan.tiles.size>(scan.res==2?24:44))scan.tiles.delete(scan.tiles.keys().next().value);return cv}
+function scanReset(){scan.cells.clear();scan.tiles.clear();scan.trail=[];scan.x=1500;scan.y=2000;scan.zone='';scan.res=1}
+function scanDraw(){const o=slide.getContext('2d'),s=sc(),half=FR/s,dp=K*s;
+ o.setTransform(1,0,0,1,0,0);o.fillStyle='#0a070c';o.fillRect(0,0,S*K,S*K);o.save();o.beginPath();o.arc(CX*K,CY*K,FR*K,0,TAU);o.clip();
+ const ta=Math.floor((scan.x-half)/TS),tb=Math.floor((scan.x+half)/TS),ua=Math.floor((scan.y-half)/TS),ub=Math.floor((scan.y+half)/TS);
+ for(let ty=ua;ty<=ub;ty++)for(let tx=ta;tx<=tb;tx++)o.drawImage(tileImg(tx,ty),Math.round((tx*TS-scan.x)*dp+CX*K),Math.round((ty*TS-scan.y)*dp+CY*K));
+ const k=Math.max(.25,(slide.getBoundingClientRect().width||S)/S)*s,px=v=>v/k,V='#3a2166',b={lo:scan.x-half+4/k,hi:scan.x+half-4/k,top:-1e9};
+ o.setTransform(dp,0,0,dp,CX*K-scan.x*dp,CY*K-scan.y*dp);
+ for(let ty=ua;ty<=ub;ty++)for(let tx=ta;tx<=tb;tx++)for(const w of tileCells(tx,ty).wbc){
+  if(w.ans){const right=w.ans==w.t,cl=state.study?(right?'#0b7a63':'#c0263d'):V;ring(o,w.x,w.y,w.r+px(4),cl,px(2));pill(o,w.x,w.y-w.r-px(6),ABBR[w.ans]+(state.study&&!right?' ✗':''),cl,k,b)}
+  if(state.sel===w)ring(o,w.x,w.y,w.r+px(8),'#c4365f',px(3),[px(6),px(4)])}
+ o.setTransform(K,0,0,K,0,0);const vg=o.createRadialGradient(CX,CY,FR*.68,CX,CY,FR);vg.addColorStop(0,'rgba(70,30,40,0)');vg.addColorStop(1,'rgba(70,30,40,.32)');o.fillStyle=vg;o.fillRect(0,0,S,S);o.restore();
+ const z=zoneAt(scan.x,scan.y);if(z!=scan.zone){scan.zone=z;$('#fieldNo').textContent=(zoneHelp()?ZN[z][0]:'Varredura')+(scan.res==2?' · 2×':'');if(!state.sel&&zoneHelp())hint(ZN[z][1])}
+ const L=scan.trail[scan.trail.length-1];if(!L||Math.hypot(L[0]-scan.x,L[1]-scan.y)>150){scan.trail.push([Math.round(scan.x),Math.round(scan.y)]);if(scan.trail.length>600)scan.trail.shift();const t=$('#mapTrail');if(t)t.setAttribute('points',scan.trail.join(' '))}
+ const mp=$('#mapPos');if(mp){mp.setAttribute('cx',scan.x);mp.setAttribute('cy',scan.y);mp.setAttribute('rx',half);mp.setAttribute('ry',half)}}
+function scanMove(dx,dy){scan.x=Math.min(XL+300,Math.max(-300,scan.x+dx));scan.y=Math.min(YW+300,Math.max(-300,scan.y+dy));if(!scan.raf)scan.raf=requestAnimationFrame(()=>{scan.raf=0;scanDraw()})}
+function scanTap(x,y){if(Math.hypot(x-CX,y-CY)>FR)return;const s=sc(),w=hitScan(scan.x+(x-CX)/s,scan.y+(y-CY)/s);
+ if(w){state.sel=w;hint(w.ans?`Marcado como ${NAME[w.ans].toLowerCase()}. Escolha outro tipo para corrigir.`:w.zone=='boa'||!zoneHelp()?'Agora escolha o tipo: 1 a 6.':`Este leucócito está na ${ZN[w.zone][0].toLowerCase()}. Na prova, conte na zona boa.`)}
+ else hint(state.study?'Aqui não tem leucócito. Toque numa célula roxa grande.':'Toque num leucócito.');
+ scanDraw();lupaDraw()}
+function scanNextSel(){const s=sc(),lim=FR/s;let best=null,bd=1e9;for(const T of nearTiles(Math.floor(scan.x/TS),Math.floor(scan.y/TS)))for(const w of T.wbc){const d=Math.hypot(w.x-scan.x,w.y-scan.y);if(!w.ans&&d<lim-w.r&&d<bd){bd=d;best=w}}return best}
+function hitScan(wx,wy){const tx=Math.floor(wx/TS),ty=Math.floor(wy/TS),pad=8/(sc());let best=null,bd=1e9;for(const T of nearTiles(tx,ty))for(const w of T.wbc){const d=Math.hypot(w.x-wx,w.y-wy)/(w.r+pad);if(d<1&&d<bd){bd=d;best=w}}return best}
+function lupaDraw(){const cv=$('#lupa'),w=state.sel;if(!isScan()||!w){cv.hidden=true;return}cv.hidden=false;const g=cv.getContext('2d'),V=70,u=cv.width/(2*V);
+ g.setTransform(u,0,0,u,-(w.x-V)*u,-(w.y-V)*u);g.fillStyle='#f8e4d4';g.fillRect(w.x-V,w.y-V,2*V,2*V);g.fillStyle='#f1c6a6';g.fill(FILM);
+ paintWorld(g,nearTiles(Math.floor(w.x/TS),Math.floor(w.y/TS)),o=>Math.abs(o.x-w.x)<V+o.r*2&&Math.abs(o.y-w.y)<V+o.r*2)}
+function mapBuild(){$('#mapSvg').innerHTML=`<defs><linearGradient id="thk" x1="0" x2="1"><stop offset="0" stop-color="#8e5f86"/><stop offset=".22" stop-color="#c58f99"/><stop offset=".33" stop-color="#e9b8a4"/><stop offset=".9" stop-color="#f2cdb4"/><stop offset="1" stop-color="#f6dcc8"/></linearGradient></defs><rect x="-900" y="-300" width="${XL+1800}" height="${YW+600}" rx="160" fill="#e9e3ee"/><polygon points="${filmPts.join(' ')}" fill="url(#thk)"/><polyline id="mapTrail" fill="none" stroke="#3a2166" stroke-width="2" vector-effect="non-scaling-stroke"/><ellipse id="mapPos" fill="rgba(196,54,95,.18)" stroke="#c4365f" stroke-width="2" vector-effect="non-scaling-stroke"/>`}
+mapBuild();
+let padT=0;const DIRS={l:[-1,0],r:[1,0],u:[0,-1],d:[0,1]};
+$('#pad').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();const [dx,dy]=DIRS[b.dataset.d],st=24/scan.res;clearInterval(padT);scanMove(dx*st,dy*st);padT=setInterval(()=>scanMove(dx*st,dy*st),40)});
+['pointerup','pointerleave','pointercancel'].forEach(ev=>$('#pad').addEventListener(ev,()=>clearInterval(padT)));
+$('#mapSvg').addEventListener('click',e=>{const r=e.currentTarget.getBoundingClientRect();scan.x=-900+(e.clientX-r.left)/r.width*(XL+1800);scan.y=-300+(e.clientY-r.top)/r.height*(YW+600);scanMove(0,0)});
+const vid=$('#vid');let chapNow='';
+const VZ={grossa:'Lâmina real, zona grossa: hemácias em cordões, como uma rede. Aqui não se conta.',boa:'Lâmina real, zona boa: hemácias separadas, quase sem se tocar. É aqui que se conta. Repare nos leucócitos roxos.',borda:'Lâmina real, borda final: o fundo fica claro e os leucócitos se acumulam. Não conte só aqui.'};
+$('#chap').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id=='vidPlay'){if(vid.paused){const p=vid.play();if(p&&p.catch)p.catch(()=>{});b.textContent='Pausar'}else{vid.pause();b.textContent='Continuar'}return}vid.currentTime=+b.dataset.s;const p=vid.play();if(p&&p.catch)p.catch(()=>{});$('#vidPlay').textContent='Pausar'});
+vid.addEventListener('timeupdate',()=>{const t=vid.currentTime,z=t<10.6?'grossa':t<34.6?'boa':'borda';if(z!=chapNow){chapNow=z;$('#fieldNo').textContent=ZN[z][0];hint(VZ[z])}});
+vid.addEventListener('error',()=>hint('O vídeo não carregou aqui. Ele está no arquivo aula.mp4, ao lado da página.'));
+function applyView(){const t=bm(),lk=t=='leucocitos',allowed=EX()?MODES[state.ex.mode].views:['campos','varredura','video'];if(lk&&!allowed.includes(state.view))state.view=allowed[0];const v=lk?state.view:'campos',sc=v=='varredura',vd=v=='video';
+ $('#views').hidden=!lk||allowed.length<2;document.querySelectorAll('#views button').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.v==v);b.hidden=!allowed.includes(b.dataset.v)});
+ $('#map .maplab').innerHTML=zoneHelp()?'<span>Cabeça: grossa</span><span>Corpo: conte aqui</span><span>Cauda e borda</span>':'<span>Cabeça</span><span>Corpo</span><span>Cauda</span>';
+ vid.hidden=!vd;stage.hidden=vd;$('#chap').hidden=!vd;$('#map').hidden=!sc;$('#pad').hidden=!sc;$('#next').hidden=sc||vd;$('#zoomBtn').hidden=vd;
+ if(vd){chapNow='';const p=vid.play();if(p&&p.catch)p.catch(()=>{});$('#vidPlay').textContent='Pausar';$('#fieldNo').textContent='Vídeo da aula';hint('Assim a lâmina aparece no microscópio da aula. Use os botões para pular entre as zonas.')}else vid.pause();
+ if(sc){state.zoom=1;stage.style.width=stage.style.height='100%';state.pan=[0,0];clampPan();eye.style.touchAction='none';eye.style.cursor='grab';$('#zoomBtn').textContent=scan.res==1?'Aumentar 2×':'Voltar a 1×';
+  if(state.sel&&!state.sel.zone)state.sel=null;scan.zone='';if(!zoneHelp())hint('Ache a região certa da lâmina e faça a diferencial. Arraste a lâmina ou use as setas.');const o=ov.getContext('2d');o.setTransform(1,0,0,1,0,0);o.clearRect(0,0,S*K,S*K);scanDraw()}
+ else if(!vd){eye.style.touchAction=state.zoom>1?'none':'manipulation';eye.style.cursor=state.zoom>1?'grab':'crosshair';$('#zoomBtn').textContent=state.zoom>1?'Voltar a 1×':'Aumentar 2×';
+  if(lk&&state.fd.leucocitos&&!state.fd.leucocitos.wbc.includes(state.sel))state.sel=state.fd.leucocitos.wbc.find(o=>!o.ans)||null;showField(false);hint(HINTS[t])}
+ lupaDraw();updLeuko()}
+$('#views').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;state.view=b.dataset.v;applyView()});
+
+/* ---------- zoom e arrasto ---------- */
+let drag=null;
+const clampPan=()=>{const W=eye.clientWidth,min=W-W*state.zoom;state.pan=state.pan.map(v=>Math.min(0,Math.max(min,v)));stage.style.transform=`translate(${state.pan[0]}px,${state.pan[1]}px)`};
+function toggleZoom(){if(isVideo())return;if(isScan()){scan.res=scan.res==1?2:1;scan.tiles.clear();$('#zoomBtn').textContent=scan.res==1?'Aumentar 2×':'Voltar a 1×';scan.zone='';scanDraw();lupaDraw();return}const W=eye.clientWidth;state.zoom=state.zoom==1?2:1;stage.style.width=stage.style.height=state.zoom*100+'%';state.pan=state.zoom==1?[0,0]:[-W/2,-W/2];eye.style.touchAction=state.zoom>1?'none':'manipulation';eye.style.cursor=state.zoom>1?'grab':'crosshair';$('#zoomBtn').textContent=state.zoom>1?'Voltar a 1×':'Aumentar 2×';clampPan();drawOverlay();if(state.zoom>1)hint('Arraste para mover a lâmina; toque para marcar.')}
+eye.addEventListener('pointerdown',e=>{if(isVideo())return;drag={x:e.clientX,y:e.clientY,p:[...state.pan],s:[scan.x,scan.y],moved:false};eye.setPointerCapture(e.pointerId)});
+eye.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>7)drag.moved=true;if(!drag.moved)return;
+ if(isScan()){const k=slide.getBoundingClientRect().width/S*sc();scan.x=drag.s[0]-dx/k;scan.y=drag.s[1]-dy/k;scanMove(0,0)}else if(state.zoom>1){state.pan=[drag.p[0]+dx,drag.p[1]+dy];clampPan()}});
+eye.addEventListener('pointerup',e=>{if(drag&&!drag.moved){const r=slide.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*S,y=(e.clientY-r.top)/r.height*S;isScan()?scanTap(x,y):onTap(x,y)}drag=null});
+eye.addEventListener('pointercancel',()=>{drag=null});
+const eyeRO=new ResizeObserver(()=>{clampPan();drawOverlay()});eyeRO.observe(eye);
+
+/* ---------- morfologia ---------- */
+const seg=(n,opts)=>`<div class="chips" role="radiogroup">${opts.map(o=>`<label class="chip"><input type="radio" name="${n}" value="${o}" id="${n}-${o}"><span>${o}</span></label>`).join('')}</div>`;
+const chip=(n,id,txt,v)=>`<label class="chip"><input type="checkbox" name="${n}" id="${id}" value="${v||id}"><span>${txt}</span></label>`;
+const caseLabel=()=>EX()?`Simulação · ${MODES[state.ex.mode].nome}`:`${caseName(state.ci)}${state.cs.v?' · valores sorteados':''}`;
+function morphHTML(c){const row=(k,v,d)=>`<tr><td>${REFL[k][0]}</td><td class="n"><b>${fmt(v,d)}</b> ${k=='hm'&&c.mm3?'milhões/mm³':REFL[k][1]}</td><td class="n">${rng(k)}</td></tr>`,V={hm:[c.hm,2],hb:[c.hb,1],ht:[c.ht,1],rdw:[c.rdw,1]},ex=EX();
+ return `<h2>Hemograma · ${caseLabel()}</h2>
+ <div class="scroll"><table><thead><tr><th>Exame</th><th class="n">Resultado</th><th class="n">Referência</th></tr></thead><tbody>${(c.order||['hm','hb','ht','rdw']).map(k=>row(k,...V[k])).join('')}</tbody></table></div>
+ <h2>1. Calcule os índices</h2>
+ <div class="calc">${[['vcm','VCM','Ht ÷ Hm × 10','fL'],['hcm','HCM','Hb ÷ Hm × 10','pg'],['chcm','CHCM','Hb ÷ Ht × 100','g/dL']].map(([k,n,f,u])=>`<label for="in-${k}"><b>${n}</b> = ${f}<small>${u} · referência ${rng(k)}</small></label><input id="in-${k}" inputmode="decimal" autocomplete="off" placeholder="${u}"><p class="res" id="r-${k}"></p>`).join('')}</div>
+ ${ex?'':'<button class="btn pri" data-act="calc">Conferir cálculos</button>'}
+ <h2>2. Descreva a lâmina (TCFIO)</h2>
+ <div class="letter"><b>T</b><div><span class="lq">Tamanho</span>${seg('tam',['Normocítica','Microcítica','Macrocítica'])}${seg('ani',['Isocitose','Anisocitose'])}</div></div>
+ <div class="letter"><b>C</b><div><span class="lq">Coloração</span>${seg('cor',['Normocrômica','Hipocrômica','Hipercrômica'])}<div class="chips">${chip('pol','pol','Policromasia')}</div></div></div>
+ <div class="letter"><b>F</b><div><span class="lq">Forma <small>· até 3 tipos de poiquilócitos</small></span><div class="chips">${Object.entries(POIK).map(([k,n])=>chip('F','F-'+k,n,k)).join('')}${chip('Fnone','F-none','Sem poiquilocitose')}</div></div></div>
+ <div class="letter"><b>I</b><div><span class="lq">Inclusões</span><div class="chips">${Object.entries(INC).map(([k,n])=>chip('I','I-'+k,n,k)).join('')}${chip('Inone','I-none','Ausentes')}</div></div></div>
+ <div class="letter"><b>O</b><div><label class="lq" for="out">Outros</label><textarea id="out" rows="2" placeholder="Rouleaux, aglutinação, plaquetas, leucócitos"></textarea></div></div>
+ ${ex?'<p class="mute">Na prova não há correção agora: ela sai quando você entregar.</p>':`<button class="btn pri" data-act="tcf">Corrigir laudo</button>
+ <div id="tcfOut" aria-live="polite"></div>`}`}
+function checkCalc(){const c=state.cs,cl=classify(c),info={vcm:[c.ht,1,c.hm,10,'fL'],hcm:[c.hb,1,c.hm,10,'pg'],chcm:[c.hb,1,c.ht,100,'g/dL']};
+ for(const k in info){const [a,da,b,m,u]=info[k],tv=cl[k],v=num($('#in-'+k).value),el=$('#r-'+k),good=Math.abs(v-tv)<=.6;
+  const lvl=tv<REF[k][0]?'↓ abaixo da referência':tv>REF[k][1]?'↑ acima da referência':'dentro da referência';
+  el.className='res '+(isNaN(v)?'':good?'ok':'bad');
+  el.textContent=(isNaN(v)?'':good?'✓ Certo. ':'✗ Confira. ')+`${fmt(a,da)} ÷ ${fmt(b,k=='chcm'?1:2)} × ${m} = ${fmt(tv)} ${u}, ${lvl}.`}}
+function cmpSet(exp,ans,names,noneTxt){const hitA=exp.filter(x=>ans.includes(x)),miss=exp.filter(x=>!ans.includes(x)),extra=ans.filter(x=>!exp.includes(x));
+ if(!exp.length)return{ok:!ans.length,txt:noneTxt+(ans.length?` Você marcou ${list(ans.map(x=>names[x].toLowerCase()))}.`:'')};
+ return{ok:!miss.length&&!extra.length,txt:`Na lâmina: ${list(exp.map(x=>names[x].toLowerCase()))}.`+(miss.length?` Faltou ${list(miss.map(x=>names[x].toLowerCase()))}.`:'')+(extra.length?` Não há ${list(extra.map(x=>names[x].toLowerCase()))}.`:'')+(hitA.length&&!miss.length&&!extra.length?' Tudo certo.':'')}}
+function laudo(c){const cl=classify(c),plt=c.plt<REF.plt[0]?'Plaquetas diminuídas no esfregaço':c.plt>REF.plt[1]?'Plaquetas aumentadas no esfregaço':'Plaquetas em número normal';
+ return{T:`${cl.tam}, ${cl.ani=='Anisocitose'?`com anisocitose (RDW ${fmt(c.rdw)}%)`:'sem anisocitose'}.`,
+  C:`${cl.cor}${c.pol>0?', com policromasia':''}.`,
+  F:c.poik.length?`Poiquilocitose com ${list(c.poik.map(p=>p[0]=='eli'&&c.eliP?c.eliP:POIKP[p[0]]))}.`:'Sem poiquilocitose.',
+  I:c.inc.length?`Presença de ${list(c.inc.map(p=>INCP[p[0]]))}.`:'Ausentes.',
+  O:`Sem rouleaux e sem aglutinação. ${plt}.${c.hiper?' Neutrófilos hipersegmentados.':''}`}}
+function tcfGrade(){const c=state.cs,cl=classify(c),val=n=>(document.querySelector(`input[name="${n}"]:checked`)||{}).value,vals=n=>[...document.querySelectorAll(`input[name="${n}"]:checked`)].map(i=>i.value);
+ const T=val('tam')==cl.tam&&val('ani')==cl.ani,C=val('cor')==cl.cor&&$('#pol').checked==(c.pol>0);
+ const Fr=cmpSet(c.poik.map(p=>p[0]),vals('F'),POIK,'Não há poiquilocitose.'),Ir=cmpSet(c.inc.map(p=>p[0]),vals('I'),INC,'Não há inclusões.');
+ const macroNote=cl.hcm>REF.hcm[1]&&cl.cor=='Normocrômica'?' O HCM alto aqui vem da célula grande; como o CHCM é normal, não é hipercromia.':'';
+ const mz=c.mentzer?` Índice de Mentzer (VCM ÷ Hm) = ${fmt(cl.vcm/c.hm)}: ${cl.vcm/c.hm<13?'abaixo de 13, a favor de talassemia':'acima de 13, a favor de ferropenia'}.`:'';
+ const rows=[['T',T,`${cl.tam} (VCM ${fmt(cl.vcm)} fL) e ${cl.ani.toLowerCase()} (RDW ${fmt(c.rdw)}%, limite ${fr(REF.rdw[1])}%).${mz}`],
+  ['C',C,`${cl.cor} (HCM ${fmt(cl.hcm)} pg, CHCM ${fmt(cl.chcm)} g/dL)${c.pol>0?', com policromasia: hemácias maiores e azuladas, jovens':', sem policromasia'}.${macroNote}`],
+  ['F',Fr.ok,Fr.txt],['I',Ir.ok,Ir.txt]];
+ return rows}
+function gradeTCF(){const c=state.cs,rows=tcfGrade(),L=laudo(c),score=rows.filter(r=>r[1]).length;
+ $('#tcfOut').innerHTML=`<div class="result"><p class="big">${score} de 4 <small>letras certas</small></p>${rows.map(([l,ok,t])=>`<div class="fbl ${ok?'ok':'bad'}"><b>${ok?'✓':'✗'} ${l}</b><p>${t}</p></div>`).join('')}</div>
+ <div class="laudo"><h3>Laudo modelo</h3>${['T','C','F','I','O'].map(l=>`<p><b>${l}</b> · ${L[l]}</p>`).join('')}<h3>Compatível com: ${c.nome}</h3><p>${c.nota}</p></div>
+ <div class="row"><button class="btn pri" data-act="nextcase">Próxima lâmina →</button></div>`}
+
+/* ---------- leucócitos ---------- */
+function leukoHTML(c){return `<h2>Contagem diferencial · ${caseLabel()}</h2>
+ <p class="sub">Leucócitos totais: <b>${int(c.leu)}/µL</b> <span class="mute">· referência ${rng('leu')}</span></p>
+ <div class="prog"><div class="bar"><i id="lkBar"></i></div><span id="lkN"></span></div>
+ <div class="keys">${WT.map((t,i)=>`<button data-act="cls" data-k="${t.k}" id="key-${t.k}"><kbd>${i+1}</kbd><span>${t.n}</span><b id="ck-${t.k}">0</b></button>`).join('')}</div>
+ <div class="row"><button class="btn" data-act="undo">Desfazer</button><button class="btn" data-act="lkreset">Recomeçar contagem</button></div>
+ <p class="msg" id="lkMsg" aria-live="polite"></p>
+ <h3>Folha de contagem</h3><p class="mute sub">Quadradinhos de 5, como no quadro: 4 lados e a diagonal.</p>
+ <div class="tal" id="lkTally"></div>
+ ${EX()?exLeukoTable():'<div class="scroll"><table id="lkTab"></table></div>'}
+ <div id="lkRes"></div>`}
+const exLeukoTable=()=>`<h3>Resultado</h3><p class="mute sub">Preencha com a sua contagem: relativo em % e absoluto por µL.</p><div class="scroll"><table class="extab"><thead><tr><th>Célula</th><th class="n">Nº</th><th class="n">Relativo (%)</th><th class="n">Absoluto (/µL)</th><th class="n">Ref. %</th></tr></thead><tbody>${WT.map(t=>`<tr><td>${t.n}</td><td class="n" id="lkn-${t.k}">0</td><td><input id="lkr-${t.k}" inputmode="decimal" autocomplete="off" aria-label="${t.n}: relativo em %"></td><td><input id="lka-${t.k}" inputmode="decimal" autocomplete="off" aria-label="${t.n}: absoluto por µL"></td><td class="n">${rng(t.k)}</td></tr>`).join('')}<tr><td><b>Total</b></td><td class="n"><b id="lkn-tot">0</b></td><td colspan="3"></td></tr></tbody></table></div>`;
+const SEGS=['M2 2H16','M2 2V16','M2 16H16','M16 16V2','M2 16L16 2'];
+const box=k=>`<svg viewBox="0 0 18 18" aria-hidden="true"><path d="${SEGS.slice(0,k).join('')}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>`;
+const tally=n=>Array(Math.floor(n/5)).fill(box(5)).join('')+(n%5?box(n%5):'');
+function classifyW(k){const L=state.lk,w=state.sel;if(!w){hint('Toque num leucócito do campo primeiro.');return}
+ if(L.done&&!w.ans){hint('A contagem terminou. Veja o resultado ou recomece.');return}
+ if(w.ans){L.c[w.ans]--;L.n--}else L.log.push(w);
+ w.ans=k;L.c[k]++;L.n++;
+ if(state.study)hint((k==w.t?`Certo: ${NAME[k].toLowerCase()}.`:`Era ${NAME[w.t].toLowerCase()}: ${TIP[w.t]}.`)+(w.zone&&w.zone!='boa'?` Atenção: ela está na ${ZN[w.zone][0].toLowerCase()}; na prova, conte na zona boa.`:''));
+ if(L.n>=100&&L.target==100&&L.c.e==0){L.target=200;L.ext=true}
+ L.done=L.n>=L.target;
+ state.sel=isScan()?scanNextSel():state.fd.leucocitos.wbc.find(o=>!o.ans)||null;
+ if(!state.sel&&!L.done&&!state.study)hint(isScan()?'Campo contado. Mova a lâmina em zigue-zague.':'Campo contado. Passe para o próximo.');
+ updLeuko();drawOverlay()}
+function undoW(){const L=state.lk,w=L.log.pop();if(!w)return;L.c[w.ans]--;L.n--;w.ans=null;L.done=L.n>=L.target;state.sel=(w.zone?isScan():state.fd.leucocitos&&state.fd.leucocitos.wbc.includes(w))?w:state.sel;updLeuko();drawOverlay();hint('Última célula desfeita.')}
+function updLeuko(){const L=state.lk,c=state.cs,n=L.n;if(!$('#lkTally'))return;
+ WT.forEach(t=>{$('#ck-'+t.k).textContent=L.c[t.k];$('#key-'+t.k).disabled=L.done&&!(state.sel&&state.sel.ans)});
+ $('#lkTally').innerHTML=WT.map(t=>`<span>${t.n}</span><span class="bx">${tally(L.c[t.k])}</span><b class="n">${L.c[t.k]}</b>`).join('');
+ $('#lkBar').style.width=Math.min(100,n/L.target*100)+'%';$('#lkN').textContent=L.manual?`${n} ${n==1?'célula':'células'}`:`${n} / ${L.target}`;
+ if(EX()){WT.forEach(t=>$('#lkn-'+t.k).textContent=L.c[t.k]);$('#lkn-tot').textContent=n;$('#lkMsg').innerHTML=!L.manual&&L.ext&&!L.done?'<b>Nenhum eosinófilo nas primeiras 100 células.</b> Continue até 200.':'';$('#lkRes').innerHTML=L.done?`<p class="msg">Contagem encerrada em ${n} células. Agora calcule relativo e absoluto na tabela.</p>`:'';updExam();return}
+ const real={b:0,s:0,e:0,ba:0,l:0,m:0};L.log.forEach(w=>real[w.t]++);
+ $('#lkTab').innerHTML=`<thead><tr><th>Célula</th><th class="n">Nº</th><th class="n">Relativo</th><th class="n">Absoluto</th><th class="n">Ref. %</th>${L.done?'<th class="n">Real</th>':''}</tr></thead><tbody>${WT.map(t=>{const k=t.k,rel=n?L.c[k]/n*100:0,f=L.done?(rel<REF[k][0]?'lo':rel>REF[k][1]?'hi':''):'';return`<tr class="${f}"><td>${t.n}</td><td class="n">${L.c[k]}</td><td class="n">${fmt(rel)}%</td><td class="n">${int(rel/100*c.leu)}/µL</td><td class="n">${rng(k)}</td>${L.done?`<td class="n">${real[k]}</td>`:''}</tr>`}).join('')}</tbody>`;
+ $('#lkMsg').innerHTML=L.ext&&!L.done?'<b>Nenhum eosinófilo nas primeiras 100 células.</b> Continue até 200: os percentuais passam a ser sobre 200.':'';
+ $('#lkRes').innerHTML=L.done?leukoResult():''}
+function leukoResult(){const L=state.lk,c=state.cs,n=L.n,rel=k=>L.c[k]/n*100,out=[];
+ if(c.leu<REF.leu[0])out.push('Leucopenia');else if(c.leu>REF.leu[1])out.push('Leucocitose');
+ if(rel('s')>REF.s[1])out.push('Neutrofilia');else if(rel('s')<REF.s[0])out.push('Neutropenia relativa');
+ if(rel('b')>REF.b[1])out.push(`Desvio à esquerda (bastonetes ${fmt(rel('b'))}%)`);
+ if(L.c.e==0)out.push(`Eosinopenia (nenhum eosinófilo em ${n} células)`);else if(rel('e')<REF.e[0])out.push('Eosinopenia');else if(rel('e')>REF.e[1])out.push('Eosinofilia');
+ if(rel('ba')>REF.ba[1])out.push('Basofilia');
+ if(rel('l')>REF.l[1])out.push('Linfocitose');else if(rel('l')<REF.l[0])out.push('Linfopenia');
+ if(rel('m')>REF.m[1])out.push('Monocitose');
+ if(L.log.some(w=>w.hip))out.push('Neutrófilos hipersegmentados (6 ou mais lóbulos)');
+ const ok=L.log.filter(w=>w.ans==w.t).length,conf={};L.log.forEach(w=>{if(w.ans!=w.t){const key=`${NAME[w.t]} marcado como ${NAME[w.ans].toLowerCase()}`;conf[key]=(conf[key]||0)+1}});
+ return `<div class="result"><p class="big">${ok} de ${n} <small>identificadas certo</small></p><h3>Interpretação</h3><ul>${(out.length?out:['Diferencial dentro da referência']).map(x=>`<li>${x}</li>`).join('')}</ul>${Object.keys(conf).length?`<h3>Onde você errou</h3><ul>${Object.entries(conf).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<li>${k}: ${v}×</li>`).join('')}</ul>`:''}${(f=>f?`<p class="msg"><b>${f} das ${n} células foram contadas fora da zona boa.</b> Na prova, conte onde as hemácias quase não se tocam.</p>`:'')(L.log.filter(w=>w.zone&&w.zone!='boa').length)}<p class="mute">${L.ext?'Contagem estendida a 200 células porque não apareceu eosinófilo nas primeiras 100.':'Contagem encerrada em 100 células.'} Relativo = nº ÷ ${n} × 100. Absoluto = relativo × ${int(c.leu)} ÷ 100. A coluna Real mostra o que cada célula contada era de fato.</p></div>`}
+
+/* ---------- plaquetas ---------- */
+function pltHTML(c){return `<h2>Contagem de plaquetas · ${caseLabel()}</h2>
+ <p class="sub">Hemácias da lâmina: <b>${fmt(c.hm,2)} milhões/µL</b> <span class="mute">(${int(c.hm*1e6)}/µL)</span></p>
+ <ol class="steps"><li>Conte as hemácias do <b>quadrante claro</b> e multiplique por 4: são as hemácias do campo.</li><li>Conte <b>todas as plaquetas</b> do campo.</li><li>Passe de campo até somar 1.000 hemácias.</li></ol>
+ ${EX()&&MODES[state.ex.mode].auto<0?'':`<label class="sw"><input type="checkbox" id="auto"${state.pl.auto?' checked':''}><span>Contar as hemácias do quadrante por mim</span></label>`}
+ <div class="tally"><div><span>Hemácias no quadrante</span><b id="tq">0</b><small id="tq4">× 4 = 0 no campo</small></div><div><span>Plaquetas no campo</span><b id="tp">0</b><small>todo o campo</small></div></div>
+ <div class="prog"><div class="bar"><i id="plBar"></i></div><span id="plN"></span></div>
+ <p class="msg" id="plMsg" aria-live="polite"></p>
+ <div class="scroll"><table id="plTab"></table></div>
+ <div id="plRes" aria-live="polite"></div>
+ ${EX()?exPltBox():''}
+ <div class="row"><button class="btn" data-act="plreset">Recomeçar contagem</button></div>`}
+const exPltBox=()=>`<h3>Resultado</h3><div class="calc"><label for="ex-plt"><b>Plaquetas/µL</b><small>referência ${rng('plt')}</small></label><input id="ex-plt" inputmode="decimal" autocomplete="off" placeholder="/µL"></div><label class="lq" for="ex-pltc">Interpretação</label><select id="ex-pltc" class="sel"><option value="">Escolha</option><option>Plaquetopenia</option><option>Dentro da referência</option><option>Plaquetose</option></select>`;
+function autoQuad(){const fd=state.fd.plaquetas;if(!fd)return;state.pl.q=new Set(fd.rbc.map((o,i)=>!o.edge&&quadOf(o)==fd.q?i:-1).filter(i=>i>=0))}
+function commitPlt(){const P=state.pl,fd=state.fd.plaquetas;if(!fd||(!P.q.size&&!P.p.size))return;const tq=fd.rbc.filter(o=>!o.edge&&quadOf(o)==fd.q).length,tp=fd.plt.length;P.fields.push({h:P.q.size,p:P.p.size,tq,tp});P.last=state.study?`Campo ${P.fields.length}: você contou ${P.q.size} hemácias no quadrante (havia ${tq}) e ${P.p.size} plaquetas (havia ${tp}).`:'';P.q=new Set();P.p=new Set()}
+function updPlt(){const P=state.pl,c=state.cs;if(!$('#plTab'))return;
+ const H=P.fields.reduce((a,f)=>a+f.h*4,0)+P.q.size*4,N=P.fields.reduce((a,f)=>a+f.p,0)+P.p.size;
+ $('#tq').textContent=P.q.size;$('#tq4').textContent=`× 4 = ${P.q.size*4} no campo`;$('#tp').textContent=P.p.size;
+ $('#plBar').style.width=Math.min(100,H/10)+'%';$('#plN').textContent=`${int(H)} / 1.000 hemácias`;$('#plMsg').textContent=P.last;
+ const rows=[...P.fields.map((f,i)=>[`Campo ${i+1}`,f.h,f.p]),...(P.q.size||P.p.size?[['Campo atual',P.q.size,P.p.size]]:[])];
+ $('#plTab').innerHTML=rows.length?`<thead><tr><th>Campo</th><th class="n">Hemácias (quadrante × 4)</th><th class="n">Plaquetas</th></tr></thead><tbody>${rows.map(([a,h,p])=>`<tr><td>${a}</td><td class="n">${h} × 4 = ${h*4}</td><td class="n">${p}</td></tr>`).join('')}<tr><td><b>Total</b></td><td class="n"><b>${int(H)}</b></td><td class="n"><b>${N}</b></td></tr></tbody>`:'';
+ if(EX()){$('#plRes').innerHTML=H>=1000?'<p class="msg"><b>Chegou a 1.000 hemácias.</b> Faça a conta e anote o resultado abaixo.</p>':'';updExam();return}
+ if(H>=1000){const v=N/H*c.hm*1e6,st=v<REF.plt[0]?'Plaquetopenia':v>REF.plt[1]?'Plaquetose (trombocitose)':'Dentro da referência';
+  $('#plRes').innerHTML=`<div class="result"><p class="big">${int(v)} <small>plaquetas/µL</small></p><p><b>${st}</b> · referência ${rng('plt')}</p><p class="work">Plaquetas/µL = plaquetas contadas ÷ hemácias contadas × hemácias/µL<br>= ${N} ÷ ${int(H)} × ${int(c.hm*1e6)} = <b>${int(v)}/µL</b></p><p class="mute">Equivale a ${fmt(N/H*1000)} plaquetas por 1.000 hemácias.${state.study?` Valor real desta lâmina: ${int(c.plt)}/µL; a diferença vem de contar poucos campos.`:''}</p></div>`}
+ else $('#plRes').innerHTML=''}
+
+/* ---------- navegação ---------- */
+function buildPanels(){const c=state.cs;$('#p-morfologia').innerHTML=morphHTML(c);$('#p-leucocitos').innerHTML=leukoHTML(c);$('#p-plaquetas').innerHTML=pltHTML(c);updLeuko();updPlt()}
+function showField(anim){const t=bm();if(!state.fd[t]){state.fd[t]=genField(t);if(t=='plaquetas'&&state.pl.auto)autoQuad();if(t=='leucocitos')state.sel=state.fd[t].wbc[0]||null}
+ renderField(state.fd[t]);drawOverlay();$('#fieldNo').textContent=`Campo ${state.fi[t]+1}`;
+ if(anim){eye.classList.remove('shift');void eye.offsetWidth;eye.classList.add('shift')}}
+function nextField(){const t=bm();let msg='';
+ if(t=='plaquetas'){commitPlt();msg=state.pl.last}
+ if(t=='leucocitos'){const left=state.fd[t].wbc.filter(w=>!w.ans).length;if(left&&!state.lk.done)msg=`${left} leucócito(s) do campo anterior ficaram sem contar.`}
+ state.fi[t]++;state.fd[t]=null;state.tip=null;showField(true);
+ if(t=='plaquetas')updPlt();if(t=='leucocitos')updLeuko();hint(msg||HINTS[t])}
+function setTab(t){if(t=='video'&&!EX()){state.view='video';t='leucocitos';history.replaceState(null,'','#leucocitos')}
+ if(![...BENCH,'atlas','guia','simulacao'].includes(t))t='morfologia';
+ if(EX()&&t!='simulacao'){history.replaceState(null,'','#simulacao');t='simulacao'}
+ state.tab=t;const ex=EX();
+ document.querySelectorAll('#tabs button').forEach(b=>{b.setAttribute('aria-selected',b.dataset.t==t);b.disabled=ex&&b.dataset.t!='simulacao'});
+ $('#caseSel').disabled=$('#draw').disabled=ex;$('#studySw').hidden=ex;
+ const bench=BENCH.includes(bm());$('#bench').hidden=!bench;$('#bench').classList.toggle('exam',ex);$('#exbar').hidden=!ex;
+ $('#atlas').hidden=t!='atlas';$('#guia').hidden=t!='guia';$('#sim').hidden=!(t=='simulacao'&&!ex);
+ BENCH.forEach(m=>$('#p-'+m).hidden=m!=bm());
+ const tb=document.querySelector(`#tabs button[data-t="${t}"]`);if(tb){const nv=$('#tabs'),r=tb.getBoundingClientRect(),nr=nv.getBoundingClientRect();if(r.right>nr.right)nv.scrollLeft+=r.right-nr.right+8;else if(r.left<nr.left)nv.scrollLeft-=nr.left-r.left+8}
+ if(bench){applyView();if(ex)updExam()}else if(t=='simulacao')buildSim()}
+function loadCase(i,jitter){state.ci=i;const b=CASES[i];state.cs={...b};
+ if(jitter){const cb=classify(b);for(let k=0;k<60;k++){const f=()=>1+(Math.random()-.5)*.1,c={...b,hm:+(b.hm*f()).toFixed(2),hb:+(b.hb*f()).toFixed(1),ht:+(b.ht*f()).toFixed(1),rdw:+(b.rdw*(1+(Math.random()-.5)*.08)).toFixed(1),leu:Math.round(b.leu*f()/100)*100,plt:Math.round(b.plt*f()/1000)*1000,v:1+(Math.random()*1e6|0)},cc=classify(c);if(cc.tam==cb.tam&&cc.cor==cb.cor&&cc.ani==cb.ani){state.cs=c;break}}}
+ $('#caseSel').value=i;resetModes();scanReset();buildPanels();if(BENCH.includes(bm())){if(isScan()||isVideo())applyView();else{showField(true);hint(HINTS[bm()])}}}
+
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)location.hash=b.dataset.t});
+addEventListener('hashchange',()=>setTab(location.hash.slice(1)));
+$('#next').addEventListener('click',nextField);
+$('#zoomBtn').addEventListener('click',toggleZoom);
+$('#study').addEventListener('change',e=>{state.study=e.target.checked;state.tip=null;drawOverlay();updLeuko();updPlt();hint(state.study?'Modo estudo: retorno na hora e nomes ao tocar.':'Modo prova: sem retorno até o fim de cada contagem.')});
+$('#caseSel').addEventListener('change',e=>loadCase(+e.target.value,false));
+$('#draw').addEventListener('click',()=>loadCase(Math.random()*CASES.length|0,true));
+const sheet=$('#sheet');
+sheet.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+ if(a=='calc')checkCalc();else if(a=='tcf')gradeTCF();else if(a=='cls')classifyW(b.dataset.k);else if(a=='undo')undoW();
+ else if(a=='lkreset'){state.lk=newLk();scan.cells.forEach(T=>T.wbc.forEach(w=>w.ans=null));if(isScan()){state.sel=null;drawOverlay();updLeuko();hint('Contagem zerada. Procure a zona boa.');return}state.fi.leucocitos++;state.fd.leucocitos=null;showField(true);updLeuko();hint(HINTS.leucocitos)}
+ else if(a=='plreset'){state.pl={fields:[],q:new Set(),p:new Set(),auto:state.pl.auto,ex:state.pl.ex,last:''};state.fi.plaquetas++;state.fd.plaquetas=null;showField(true);updPlt();hint(HINTS.plaquetas)}
+ else if(a=='nextcase'){loadCase((state.ci+1)%CASES.length,false);scrollTo({top:0,behavior:'smooth'})}});
+sheet.addEventListener('change',e=>{const i=e.target;
+ if(i.name=='F'&&i.checked){$('#F-none').checked=false;if(document.querySelectorAll('input[name=F]:checked').length>3){i.checked=false;hint('Na prova são no máximo 3 tipos de poiquilócitos.')}}
+ if(i.id=='F-none'&&i.checked)document.querySelectorAll('input[name=F]').forEach(x=>x.checked=false);
+ if(i.name=='I'&&i.checked)$('#I-none').checked=false;
+ if(i.id=='I-none'&&i.checked)document.querySelectorAll('input[name=I]').forEach(x=>x.checked=false);
+ if(i.id=='auto'){state.pl.auto=i.checked;if(i.checked)autoQuad();else state.pl.q=new Set();updPlt();drawOverlay()}});
+const AK={ArrowLeft:'l',ArrowRight:'r',ArrowUp:'u',ArrowDown:'d'};
+document.addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,textarea,select,video'))return;const t=bm();
+ if(isScan()&&AK[e.key]){const [dx,dy]=DIRS[AK[e.key]];scanMove(dx*60/scan.res,dy*60/scan.res);e.preventDefault();return}
+ if(isVideo()&&!/^[1-6]$/.test(e.key))return;
+ if(t=='leucocitos'&&/^[1-6]$/.test(e.key)){classifyW(WT[e.key-1].k);e.preventDefault()}
+ else if((e.key=='ArrowRight'||e.key=='n')&&BENCH.includes(t)){nextField();e.preventDefault()}
+ else if(e.key=='z'&&BENCH.includes(t))toggleZoom()});
+
+/* ---------- simulação de prova ---------- */
+const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+function marg(c){const i=idx(c),m=(x,[a,b])=>Math.min(Math.abs(x-a),Math.abs(x-b));return{vcm:m(i.vcm,REF.vcm),chcm:m(i.chcm,REF.chcm),hcm:Math.abs(i.hcm-REF.hcm[0]),rdw:Math.abs(c.rdw-REF.rdw[1])}}
+const sameCl=(a,b)=>{const x=classify(a),y=classify(b);return x.tam==y.tam&&x.cor==y.cor&&x.ani==y.ani};
+function examCase(mode){const R=Math.random,ri=(a,b)=>Math.round(a+R()*(b-a)),rr=(a,b)=>a+R()*(b-a),pick=a=>a[R()*a.length|0],v=1+(R()*1e6|0);
+ if(mode=='facil'){const A=pick([
+   {b:0,hm:5,v:[86,94],h:[30,31],rdw:[12,13.5],poik:[],inc:[]},
+   {b:1,hm:4,v:[66,74],h:[19,22],rdw:[18,20],poik:[['eli',.08]],inc:[]},
+   {b:3,hm:3,v:[110,118],h:[37,39],rdw:[19,21],poik:[['eli',.12]],inc:[['hj',.04]]},
+   {b:4,hm:4,v:[82,86],h:[31,32],rdw:[16,17.5],poik:[['esf',.25]],inc:[]},
+   {b:7,hm:5,v:[86,94],h:[30,31],rdw:[12,13.5],poik:[['cod',.06]],inc:[['hj',.05]]}]),base=CASES[A.b];let c;
+  for(let k=0;k<300;k++){const vv=ri(...A.v),h=ri(...A.h);c={...base,hm:A.hm,ht:+(vv*A.hm/10).toFixed(1),hb:+(h*A.hm/10).toFixed(1),rdw:+rr(...A.rdw).toFixed(1),poik:A.poik,inc:A.inc,leu:Math.max(4,Math.round(base.leu/1000))*1000,plt:Math.round(base.plt/10000)*10000,pltBig:1,diff:{...base.diff,e:Math.max(4,base.diff.e)},v};
+   const m=marg(c);if(sameCl(c,base)&&m.vcm>=3&&m.chcm>=.8&&m.hcm>=.8&&m.rdw>=.8)break}
+  return c}
+ const dia=mode=='dia',base=CASES[pick(dia?[AULA,0,1,2,3,6,7,8,9]:[0,1,2,3,4,5,6,7,8,9])],J=dia?.14:.12,st=dia?50:100;let best=null,bs=1e9;
+ for(let k=0;k<(dia?400:200);k++){const f=()=>1+(R()-.5)*J,c={...base,hm:+(base.hm*f()).toFixed(2),hb:+(base.hb*f()).toFixed(1),ht:+(base.ht*f()).toFixed(1),rdw:+(base.rdw*f()).toFixed(1),leu:Math.round(base.leu*f()/st)*st,plt:Math.round(base.plt*f()/1000)*1000,v};
+  if(!sameCl(c,base))continue;const m=marg(c);if(m.vcm<.4||m.chcm<.15||m.hcm<.15||m.rdw<.2)continue;
+  if(!dia){best=c;break}
+  const sc=Math.min(m.vcm/4,m.chcm,m.hcm,m.rdw/1.5);if(sc<bs){bs=sc;best=c}}
+ const c=best||{...base,v};c.order=shuf(['hm','hb','ht','rdw']);
+ if(base.aula)c.nota='Mesmo padrão da lâmina da aula de 09/12: hipocromia leve pelo HCM com CHCM normal, anisocitose, eliptócitos e equinócitos.';
+ if(dia){c.mm3=1;c.diff={...base.diff,e:R()<.5?0:1}}
+ return c}
+let exTimer=0,endArm=0;
+function startExam(mode){if(EX()||!MODES[mode])return;
+ state.ex={mode,part:'morfologia',on:true,t0:Date.now(),end:Date.now()+3600e3,back:{study:state.study,view:state.view}};
+ state.study=false;$('#study').checked=false;state.view=MODES[mode].views[0];state.seed=(Math.random()*1e9)|0;
+ state.cs=examCase(mode);resetModes();scanReset();buildPanels();$('#exParts').innerHTML='';$('#exEnd').textContent='Entregar prova';endArm=0;
+ clearInterval(exTimer);exTimer=setInterval(tick,500);tick();
+ if(location.hash!='#simulacao')history.replaceState(null,'','#simulacao');setTab('simulacao');scrollTo({top:0});
+ hint('A prova começou. Faça as partes na ordem que quiser; a correção sai quando você entregar.')}
+function tick(){if(!EX()){clearInterval(exTimer);return}const left=state.ex.end-Date.now();if(left<=0){submitExam(true);return}
+ const s=Math.ceil(left/1000),el=$('#clock');el.textContent=`${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;el.classList.toggle('warn',left<600000);
+ if(left<600000&&!state.ex.w10){state.ex.w10=1;hint('Faltam 10 minutos.')}if(left<300000&&!state.ex.w5){state.ex.w5=1;hint('Faltam 5 minutos. Confira se preencheu tudo.')}}
+function morphDone(){const q=s=>document.querySelector(s);let k=['vcm','hcm','chcm'].filter(i=>{const e=$('#in-'+i);return e&&e.value.trim()}).length;
+ if(q('input[name=tam]:checked')&&q('input[name=ani]:checked'))k++;if(q('input[name=cor]:checked'))k++;if(q('input[name=F]:checked,#F-none:checked'))k++;if(q('input[name=I]:checked,#I-none:checked'))k++;return k}
+function updExam(){if(!EX())return;const L=state.lk,P=state.pl,H=P.fields.reduce((a,f)=>a+f.h*4,0)+P.q.size*4,
+ pr={morfologia:`${morphDone()} de 7 itens`,leucocitos:`${L.n} ${L.n==1?'célula':'células'}`,plaquetas:`${int(H)} hemácias`},nm={morfologia:'Morfologia',leucocitos:'Leucócitos',plaquetas:'Plaquetas'},box=$('#exParts');
+ if(box.children.length!=3)box.innerHTML=BENCH.map((m,i)=>`<button data-p="${m}"><span class="pn">${i+1} · </span>${nm[m]}<small></small></button>`).join('');
+ [...box.children].forEach(b=>{b.setAttribute('aria-pressed',b.dataset.p==state.ex.part);b.querySelector('small').textContent=pr[b.dataset.p]});
+ $('#exMode').textContent=MODES[state.ex.mode].nome}
+$('#exParts').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!EX())return;state.ex.part=b.dataset.p;state.tip=null;BENCH.forEach(m=>$('#p-'+m).hidden=m!=bm());applyView();updExam()});
+$('#exEnd').addEventListener('click',()=>{if(!EX())return;if(Date.now()-endArm<5000){submitExam(false);return}endArm=Date.now();$('#exEnd').textContent='Confirmar entrega';setTimeout(()=>{if(EX())$('#exEnd').textContent='Entregar prova'},5000)});
+addEventListener('beforeunload',e=>{if(EX()){e.preventDefault();e.returnValue=''}});
+const pBR=s=>{s=String(s||'').trim().replace(/\s/g,'');if(!s)return NaN;if(/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s))s=s.replace(/\./g,'');return parseFloat(s.replace(',','.'))};
+const valOf=id=>(($(id)||{}).value||'').trim();
+function submitExam(timeout){if(!EX())return;clearInterval(exTimer);
+ const ex=state.ex,c=state.cs,cl=classify(c),L=state.lk;commitPlt();const P=state.pl,used=Math.min(3600e3,Date.now()-ex.t0),row=(lab,ok,txt)=>({lab,ok,txt});
+ const p1=[['vcm','VCM','fL'],['hcm','HCM','pg'],['chcm','CHCM','g/dL']].map(([k,n,u])=>{const v=num(valOf('#in-'+k)),ok=Math.abs(v-cl[k])<=.6;return row(n,ok,isNaN(v)?`Em branco. Era ${fmt(cl[k])} ${u}.`:ok?`${fmt(v)} ${u}.`:`Você pôs ${fmt(v)}; era ${fmt(cl[k])} ${u}.`)});
+ tcfGrade().forEach(([l,ok,t])=>p1.push(row({T:'T · Tamanho',C:'C · Coloração',F:'F · Forma',I:'I · Inclusões'}[l],ok,t)));
+ const n=L.n,noE=L.log.slice(0,100).every(w=>w.ans!='e'),exp=L.manual?(n>=100&&noE?200:100):L.target,p2=[];
+ p2.push(row('Número de células',n==exp,`Contou ${n}.`+(n==exp?(exp==200?' Certo: sem eosinófilo nas primeiras 100, foi até 200.':''):exp==200&&n>=100?' Sem eosinófilo nas primeiras 100: era para ir até 200.':n>100&&exp==100?' Havia eosinófilo nas primeiras 100: bastava contar 100.':` Faltou chegar a ${exp}.`)));
+ const right=L.log.filter(w=>w.ans==w.t).length,conf={};L.log.forEach(w=>{if(w.ans!=w.t){const k=`${NAME[w.t].toLowerCase()} como ${NAME[w.ans].toLowerCase()}`;conf[k]=(conf[k]||0)+1}});
+ const top=Object.entries(conf).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k,v])=>`${k} (${v}×)`);
+ p2.push(row('Identificação',n>0&&right/n>=.9,n?`Acertou ${right} de ${n} (${fmt(right/n*100,0)}%).${top.length?' Trocas: '+list(top)+'.':''}`:'Nenhuma célula contada.'));
+ const relW=[],absW=[];WT.forEach(t=>{const k=t.k,er=n?L.c[k]/n*100:0,ea=er*c.leu/100,sr=valOf('#lkr-'+k),sa=valOf('#lka-'+k);
+  if(!(er==0&&!sr)&&!(Math.abs(num(sr)-er)<=.06))relW.push(`${t.n.toLowerCase()} ${fmt(er)}%`);
+  if(!(ea==0&&!sa)&&!(Math.abs(pBR(sa)-ea)<=Math.max(2,ea*.005)))absW.push(`${t.n.toLowerCase()} ${int(ea)}`)});
+ p2.push(row('Relativos (%)',n>0&&!relW.length,!n?'Sem contagem.':relW.length?`Confira: ${list(relW)}. Relativo = nº ÷ ${n} × 100.`:'Todos certos.'));
+ p2.push(row('Absolutos (/µL)',n>0&&!absW.length,!n?'Sem contagem.':absW.length?`Confira: ${list(absW)}. Absoluto = relativo × ${int(c.leu)} ÷ 100.`:'Todos certos.'));
+ const zs=L.log.filter(w=>w.zone);if(zs.length){const f=zs.filter(w=>w.zone!='boa').length;p2.push(row('Região da contagem',!f,f?`${f} de ${zs.length} células foram contadas fora da zona boa.`:'Todas contadas na zona boa.'))}
+ const H=P.fields.reduce((a,f)=>a+f.h*4,0),N=P.fields.reduce((a,f)=>a+f.p,0),sh=P.fields.reduce((a,f)=>a+f.h,0),tq=P.fields.reduce((a,f)=>a+f.tq,0),tp=P.fields.reduce((a,f)=>a+f.tp,0),p3=[];
+ p3.push(row('1.000 hemácias',H>=1000,`Somou ${int(H)} hemácias em ${P.fields.length} campo(s).`));
+ p3.push(row('Hemácias do quadrante',tq>0&&Math.abs(sh-tq)/tq<=.05,tq?`Você contou ${sh}; havia ${tq}.`:'Nenhum campo contado.'));
+ p3.push(row('Plaquetas achadas',P.fields.length>0&&(tp?N/tp>=.9:true),`Marcou ${N} de ${tp} plaquetas dos campos usados.`));
+ const pv=H?N/H*c.hm*1e6:NaN,uv=pBR(valOf('#ex-plt'));
+ p3.push(row('Cálculo',H>0&&Math.abs(uv-pv)<=pv*.015+1,!H?'Sem contagem.':`${isNaN(uv)?'Em branco':'Você pôs '+int(uv)}. Com a sua contagem: ${N} ÷ ${int(H)} × ${int(c.hm*1e6)} = ${int(pv)}/µL.`));
+ const ec=pv<REF.plt[0]?'Plaquetopenia':pv>REF.plt[1]?'Plaquetose':'Dentro da referência',uc=valOf('#ex-pltc');
+ p3.push(row('Interpretação',H>0&&uc==ec,H?`${uc||'Em branco'}. Pelo valor da sua contagem: ${ec.toLowerCase()}.`:'Sem contagem.'));
+ const all=[...p1,...p2,...p3],okN=all.filter(r=>r.ok).length,nota=okN/all.length*10,Lm=laudo(c),real={b:0,s:0,e:0,ba:0,l:0,m:0};L.log.forEach(w=>real[w.t]++);
+ const part=(t,rows)=>`<div class="result"><h3>${t}</h3><p class="mute">${rows.filter(r=>r.ok).length} de ${rows.length} certos</p>${rows.map(r=>`<div class="fbl ${r.ok?'ok':'bad'}"><b>${r.ok?'✓':'✗'}</b><p><b>${r.lab}</b> · ${r.txt}</p></div>`).join('')}</div>`;
+ const mmss=ms=>{const s=Math.round(ms/1000);return`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`};
+ ex.report=`<h2 class="pt">Resultado da simulação</h2>
+ <p class="lead">${MODES[ex.mode].nome} · ${timeout?'o tempo acabou e a prova foi entregue automaticamente':`entregue em ${mmss(used)} de 60:00`}</p>
+ <p class="big">${fmt(nota)} <small>de 10 · ${okN} de ${all.length} itens certos</small></p>
+ <div class="rep">${part('1 · Morfologia',p1)}${part('2 · Leucócitos',p2)}${part('3 · Plaquetas',p3)}</div>
+ <div class="laudo"><h3>Gabarito da lâmina</h3><p><b>Índices</b> · VCM ${fmt(cl.vcm)} fL, HCM ${fmt(cl.hcm)} pg, CHCM ${fmt(cl.chcm)} g/dL (Hm ${fmt(c.hm,2)}, Hb ${fmt(c.hb)}, Ht ${fmt(c.ht)}).</p>${['T','C','F','I','O'].map(l=>`<p><b>${l}</b> · ${Lm[l]}</p>`).join('')}<p><b>Diferencial</b> · o que as ${n} células contadas eram de fato: ${WT.map(t=>`${t.a} ${real[t.k]}`).join(', ')}.</p><p><b>Plaquetas</b> · valor real desta lâmina: ${int(c.plt)}/µL.</p><h3>${c.aula?'Baseada na lâmina da aula de 09/12':'Compatível com: '+c.nome}</h3><p>${c.nota}</p></div>
+ <div class="row"><button class="btn pri" data-sim="again">Nova simulação</button><button class="btn" data-sim="train">Voltar ao treino</button></div>`;
+ ex.on=false;state.study=ex.back.study;$('#study').checked=state.study;state.view=ex.back.view;$('#exEnd').textContent='Entregar prova';
+ loadCase(state.ci,false);setTab('simulacao');scrollTo({top:0})}
+function buildSim(){const ex=state.ex;if(ex&&ex.report){$('#sim').innerHTML=ex.report;return}
+ $('#sim').innerHTML=`<h2 class="pt">Simulação de prova</h2>
+ <p class="lead">Uma lâmina e 1 hora para as três partes, como na prova: morfologia (VCM, HCM, CHCM e TCFIO), contagem diferencial de leucócitos e contagem de plaquetas. Faça na ordem que quiser. Não há correção durante a prova: o resultado sai quando você entregar ou quando o tempo acabar.</p>
+ <div class="modes">
+  <div class="mode"><h3>Fácil</h3><p>Para pegar o ritmo.</p><ul><li>Hemácias de 3, 4 ou 5 milhões: as contas fecham em números redondos.</li><li>Casos clássicos, com no máximo um tipo de poiquilócito e uma inclusão.</li><li>Leucócitos em campos prontos, e o eosinófilo aparece fácil.</li><li>Plaquetas grandes; o simulador conta as hemácias do quadrante por você.</li></ul><button class="btn pri" data-sim="facil">Começar no Fácil</button></div>
+  <div class="mode"><h3>Mediano</h3><p>Mais atenção aos dados.</p><ul><li>Valores quebrados (hemácias com duas casas) e hemograma fora da ordem das fórmulas.</li><li>Qualquer um dos 10 casos, com até 3 poiquilócitos e inclusões.</li><li>Leucócitos em campos ou na varredura; pode cair a regra dos 200.</li><li>Plaquetas no tamanho real; contar o quadrante por você é opcional.</li></ul><button class="btn pri" data-sim="medio">Começar no Mediano</button></div>
+  <div class="mode dia"><h3>Dia da prova</h3><p>O mais perto da prova real.</p><ul><li>Casos reais, inclusive o padrão da lâmina da aula, com índices perto do limite da referência.</li><li>Hemácias em milhões/mm³, como no laudo (mm³ = µL).</li><li>Leucócitos só na varredura, sem aviso de zona: ache a região certa.</li><li>Regra dos 200 por sua conta: o simulador não avisa.</li><li>Hemácias do quadrante contadas uma a uma.</li></ul><button class="btn" data-sim="dia">Começar o Dia da prova</button></div>
+ </div>
+ <p class="mute">Começar zera o treino em andamento. Durante a prova as outras abas ficam fechadas e o modo estudo fica desligado. Antes, vale ver o <a class="vlink" href="#video">vídeo da lâmina real da aula</a>.</p>`}
+$('#sim').addEventListener('click',e=>{const b=e.target.closest('[data-sim]');if(!b)return;const a=b.dataset.sim;
+ if(a=='again'){state.ex=null;buildSim();scrollTo({top:0})}else if(a=='train'){state.ex=null;location.hash='morfologia'}else startExam(a)});
+sheet.addEventListener('input',()=>{if(EX())updExam()});
+sheet.addEventListener('change',()=>{if(EX())updExam()});
+
+/* ---------- atlas ---------- */
+const ATLAS=[
+ {g:'Hemácias',items:[
+  ['n','Hemácia normal','Normocítica e normocrômica: disco róseo com halo central claro de cerca de 1/3 do diâmetro.',{k:'n'}],
+  ['hipo','Hemácia hipocrômica','Halo central maior que metade da célula, borda fina e pálida. Ferropenia, talassemia.',{k:'n',pal:.66}],
+  ['cod','Codócito','“Em alvo”: ponto central corado, anel claro e borda. Talassemia, hepatopatia, hemoglobinopatias, pós-esplenectomia.',{k:'cod'}],
+  ['esf','Esferócito','Pequeno, denso, sem halo central. Esferocitose hereditária, anemia hemolítica autoimune.',{k:'esf'}],
+  ['eli','Eliptócito','Alongado; “em lápis” quando muito estreito. Ferropenia, eliptocitose hereditária.',{k:'eli',ex:.5}],
+  ['ova','Ovalócito','Oval, pouco alongado. Grande (macro-ovalócito) na anemia megaloblástica.',{k:'eli',ex:.76,r:14.5}],
+  ['dac','Dacriócito','Em lágrima, com uma ponta só. Mielofibrose, talassemia, megaloblástica.',{k:'dac'}],
+  ['dre','Drepanócito','Em foice: alongado, curvo, com pontas. Anemia falciforme.',{k:'dre'}],
+  ['esq','Esquizócito','Fragmento com bordas retas ou pontas, “em capacete”. Hemólise microangiopática (PTT, SHU, CIVD), prótese valvar.',{k:'esq'}],
+  ['equ','Equinócito','Crenado: muitas projeções curtas e regulares. Artefato de secagem, uremia.',{k:'equ'}],
+  ['aca','Acantócito','Poucas projeções irregulares, de tamanhos diferentes, célula densa. Hepatopatia, pós-esplenectomia.',{k:'aca'}],
+  ['pol','Policromatófilo','Maior e azul-acinzentado: hemácia jovem (reticulócito). Resposta da medula, hemólise.',{k:'pol'}]]},
+ {g:'Inclusões',items:[
+  ['hj','Corpúsculo de Howell-Jolly','Ponto roxo-escuro, redondo, geralmente único: resto de núcleo. Asplenia, anemia falciforme, megaloblástica.',{k:'n',inc:['hj']}],
+  ['cab','Anel de Cabot','Fio roxo fino em anel ou em “8”: resto do fuso mitótico. Megaloblástica, intoxicação por chumbo.',{k:'n',inc:['cab']}],
+  ['pb','Pontilhado basófilo','Muitos pontinhos azul-arroxeados espalhados: ribossomos agregados. Chumbo, talassemia, megaloblástica.',{k:'n',inc:['pb']}]]},
+ {g:'Leucócitos e plaquetas',items:[
+  ['s','Neutrófilo segmentado','12–15 µm. Núcleo com 3 a 5 lóbulos unidos por filamentos finos; citoplasma rosado de grânulos finos.',{w:'s'}],
+  ['b','Bastonete','Neutrófilo jovem: núcleo em bastão, “C” ou “S”, de espessura parecida e sem filamento. Acima de 5%: desvio à esquerda.',{w:'b'}],
+  ['hip','Neutrófilo hipersegmentado','6 ou mais lóbulos. Sugere deficiência de B12 ou de folato.',{w:'s',hip:true}],
+  ['e','Eosinófilo','Núcleo bilobulado, em “óculos”, e grânulos grandes alaranjados. Alergia, parasitose.',{w:'e'}],
+  ['ba','Basófilo','Grânulos grossos roxo-escuros que cobrem o núcleo. Raro (0–2%).',{w:'ba'}],
+  ['l','Linfócito','Pequeno, perto do tamanho de uma hemácia. Núcleo redondo e denso, borda fina de citoplasma azul.',{w:'l'}],
+  ['m','Monócito','O maior. Núcleo em rim ou dobrado, cromatina rendada; citoplasma cinza-azulado, às vezes com vacúolos.',{w:'m'}],
+  ['p','Plaqueta','2–3 µm. Fragmento lilás com grânulos roxos no centro, entre as hemácias.',{p:true}]]}];
+function buildAtlas(){$('#atlas').innerHTML=`<h2 class="pt">Atlas de células</h2><p class="lead">As mesmas células do simulador, ampliadas. Nos leucócitos, a hemácia no canto dá a escala de tamanho.</p>`+ATLAS.map(s=>`<h3 class="grp">${s.g}</h3><div class="cards">${s.items.map(([id,n,d])=>`<article class="card"><canvas width="300" height="300" data-a="${id}" role="img" aria-label="${n}"></canvas><div><h4>${n}</h4><p>${d}</p></div></article>`).join('')}</div>`).join('');
+ const map={};ATLAS.forEach(s=>s.items.forEach(it=>{map[it[0]]=it[3]}));
+ document.querySelectorAll('#atlas canvas').forEach((cv,i)=>{const sp=map[cv.dataset.a],g=cv.getContext('2d');g.setTransform(2,0,0,2,0,0);g.fillStyle=fieldBg(g,75,75,90);g.fillRect(0,0,150,150);
+  const at=(x,y,s,f)=>{g.save();g.translate(x,y);g.scale(s,s);f();g.restore()};
+  if(sp.w){at(130,124,2,()=>drawRBC(g,{x:0,y:0,r:13,rot:.3,k:'n',pal:.36,inc:[],seed:99}));at(64,72,2,()=>drawWBC(g,{t:sp.w,x:0,y:0,r:{b:21,s:21.5,e:23,ba:19.5,l:15,m:26}[sp.w],hip:sp.hip,seed:1234+i*31}))}
+  else if(sp.p){at(32,40,3,()=>drawRBC(g,{x:0,y:0,r:13,rot:1,k:'n',pal:.36,inc:[],seed:41}));at(96,98,6,()=>drawPlt(g,{x:0,y:0,r:3.6,seed:77}))}
+  else at(75,75,3,()=>drawRBC(g,{x:0,y:0,r:sp.r||13,rot:.5,k:sp.k,pal:sp.pal??.36,inc:sp.inc||[],seed:500+i*17,ex:sp.ex,n:12}))})}
+
+/* ---------- guia ---------- */
+function buildGuia(){const rows=Object.keys(DEF).map(k=>`<tr><td>${REFL[k][0]}</td><td><input aria-label="${REFL[k][0]} mínimo" id="ref-${k}-0" inputmode="decimal" value="${fr(REF[k][0])}"></td><td><input aria-label="${REFL[k][0]} máximo" id="ref-${k}-1" inputmode="decimal" value="${fr(REF[k][1])}"></td><td class="mute">${REFL[k][1]}</td></tr>`).join('');
+ $('#guia').innerHTML=`<h2 class="pt">Guia de prova</h2><p class="lead">Tudo o que entra no laudo, na ordem em que se faz na bancada.</p><div class="guide">
+ <section><h2>Índices hematimétricos</h2>
+  <p class="f"><b>VCM</b> = Ht ÷ Hm × 10 <span>fL · ${rng('vcm')}</span></p>
+  <p class="f"><b>HCM</b> = Hb ÷ Hm × 10 <span>pg · ${rng('hcm')}</span></p>
+  <p class="f"><b>CHCM</b> = Hb ÷ Ht × 100 <span>g/dL · ${rng('chcm')}</span></p>
+  <p>Exemplo: Hm 4,20 · Hb 8,6 · Ht 29,0. VCM = 29,0 ÷ 4,20 × 10 = 69,0 fL. HCM = 8,6 ÷ 4,20 × 10 = 20,5 pg. CHCM = 8,6 ÷ 29,0 × 100 = 29,7 g/dL. Microcítica e hipocrômica.</p></section>
+ <section><h2>Como classificar</h2><div class="scroll"><table><tbody>
+  <tr><td>VCM abaixo de ${fr(REF.vcm[0])}</td><td>Microcítica</td></tr><tr><td>VCM ${rng('vcm')}</td><td>Normocítica</td></tr><tr><td>VCM acima de ${fr(REF.vcm[1])}</td><td>Macrocítica</td></tr>
+  <tr><td>HCM abaixo de ${fr(REF.hcm[0])} ou CHCM abaixo de ${fr(REF.chcm[0])}</td><td>Hipocrômica</td></tr><tr><td>CHCM acima de ${fr(REF.chcm[1])}</td><td>Hipercrômica (esferócitos)</td></tr>
+  <tr><td>RDW acima de ${fr(REF.rdw[1])}%</td><td>Anisocitose</td></tr></tbody></table></div>
+  <p class="mute">HCM alto com CHCM normal acontece na macrocitose: a célula é maior e carrega mais hemoglobina, mas segue normocrômica.</p></section>
+ <section><h2>TCFIO: roteiro do laudo</h2><ul class="tl">
+  <li><b>T</b><span><b>Tamanho</b>: normocítica, microcítica ou macrocítica (pelo VCM) e se há anisocitose (RDW).</span></li>
+  <li><b>C</b><span><b>Coloração</b>: normo, hipo ou hipercrômica (HCM e CHCM; halo central) e se há policromasia.</span></li>
+  <li><b>F</b><span><b>Forma</b>: poiquilocitose e quais tipos (codócito, esferócito, dacriócito…). Na prova, no máximo 3.</span></li>
+  <li><b>I</b><span><b>Inclusões</b>: Howell-Jolly, anel de Cabot, pontilhado basófilo, ou ausentes.</span></li>
+  <li><b>O</b><span><b>Outros</b>: rouleaux, aglutinação, plaquetas, leucócitos que chamaram atenção.</span></li></ul>
+  <p>Exemplo: T microcítica com anisocitose · C hipocrômica · F eliptócitos e dacriócitos · I ausentes · O sem rouleaux ou aglutinação, plaquetas aumentadas.</p></section>
+ <section><h2>Contagem diferencial</h2><ul>
+  <li>Conte 100 leucócitos na região onde as hemácias mal se tocam, em zigue-zague, sem voltar a campos já vistos.</li><li>Onde não contar: na zona grossa (hemácias em cordões, como uma rede) e só na borda final, onde os leucócitos grandes se acumulam. Treine em Leucócitos → Varredura e <a class="vlink" href="#video">veja o vídeo da lâmina real da aula</a>.</li>
+  <li>Marque cada célula num quadradinho de 5: quatro lados e a diagonal.</li>
+  <li>Se não aparecer nenhum eosinófilo nas 100, continue até 200 células.</li>
+  <li>Relativo (%) = nº da célula ÷ total contado × 100.</li>
+  <li>Absoluto (/µL) = relativo × leucócitos totais ÷ 100.</li></ul>
+  <p>Exemplo: 58 segmentados em 200 células = 29%. Com 7.200 leucócitos/µL: 29 × 7.200 ÷ 100 = 2.088/µL.</p></section>
+ <section><h2>Contagem de plaquetas</h2>
+  <p>Em cada campo, conte as hemácias de um quadrante e multiplique por 4; conte todas as plaquetas do campo. Some campos até chegar a 1.000 hemácias.</p>
+  <p class="f"><b>Plaquetas/µL</b> = plaquetas em 1.000 hemácias × Hm/µL ÷ 1.000</p>
+  <p>Exemplo: 52 plaquetas em 1.000 hemácias, Hm 4,70 milhões/µL: 52 × 4.700.000 ÷ 1.000 = 244.400/µL. Referência ${rng('plt')}.</p></section>
+ <section><h2>Valores de referência</h2><p class="mute">Série vermelha, RDW, leucócitos e plaquetas: os do quadro da aula (o HCM e os leucócitos estavam difíceis de ler na foto; confira). Diferencial: valores usuais. Troque pelos que a prova der. Fica salvo neste navegador.</p>
+  <div class="scroll"><table class="reft"><thead><tr><th>Exame</th><th>Mínimo</th><th>Máximo</th><th>Unidade</th></tr></thead><tbody>${rows}</tbody></table></div>
+  <div class="row"><button class="btn" id="refReset">Restaurar valores padrão</button></div></section></div>`;
+ $('#guia').querySelectorAll('.reft input').forEach(inp=>inp.addEventListener('change',()=>{const [,k,j]=inp.id.split('-'),v=parseFloat(inp.value.replace(/\./g,'').replace(',','.'));if(isFinite(v)){REF[k][+j]=v;saveRef()}}));
+ $('#refReset').addEventListener('click',()=>{REF=JSON.parse(JSON.stringify(DEF));saveRef();buildGuia()})}
+function saveRef(){try{localStorage.setItem('hemato-ref',JSON.stringify(REF))}catch(e){}buildPanels()}
+
+function start(d){d=d||{};$('#caseSel').innerHTML=[AULA,...CASES.map((c,i)=>i).filter(i=>i!=AULA)].map(i=>`<option value="${i}">${caseName(i)}</option>`).join('');
+ buildAtlas();buildGuia();loadCase(Number.isInteger(d.ci)&&CASES[d.ci]?d.ci:AULA,false);setTab(location.hash.slice(1)||d.tab||'morfologia')}
+if(window.claude&&window.claude.hot&&window.claude.hot.snapshot)window.claude.hot.snapshot(()=>({tab:state.tab,ci:state.ci}));
+if(window.claude&&window.claude.hot&&window.claude.hot.ready)window.claude.hot.ready(start);else start((window.claude&&window.claude.hot&&window.claude.hot.data)||{});
+}
+</script>
+</body>
+</html>
