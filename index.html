@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Simulador de lâmina</title>
-<meta name="claude:search" content="Simulador de microscópio para treinar hematologia prática. O estudante vê um esfregaço de sangue corado no campo redondo da ocular e faz a contagem diferencial de leucócitos, a contagem de plaquetas em 1.000 hemácias e a descrição da morfologia eritrocitária pelo roteiro TCFIO, com cálculo de VCM, HCM e CHCM e correção automática. Tem onze lâminas de treino, uma delas montada com os números de uma aula prática, folha de contagem em quadradinhos, atlas de células e guia de fórmulas, com cara de bancada de laboratório e cores de esfregaço real. Na diferencial dá para varrer a lâmina inteira, da zona grossa à borda, com mapa, setas e lupa, e assistir a um vídeo real da lâmina da aula mostrando onde contar. A aba Simulação dá uma prova de 1 hora com as três partes numa lâmina só, em três níveis (Fácil, Mediano e Dia da prova), cronômetro, ajuda de colegas nos níveis mais fáceis e correção com nota no fim.">
+<meta name="claude:search" content="Simulador de microscópio para treinar hematologia prática. O estudante vê um esfregaço de sangue corado no campo redondo da ocular e faz a contagem diferencial de leucócitos, a contagem de plaquetas em 1.000 hemácias e a descrição da morfologia eritrocitária pelo roteiro TCFIO, com cálculo de VCM, HCM e CHCM e correção automática. Tem onze lâminas de treino, uma delas montada com os números de uma aula prática, folha de contagem em quadradinhos, atlas de células e guia de fórmulas, com cara de bancada de laboratório e cores de esfregaço real. Na diferencial dá para varrer a lâmina inteira, da zona grossa à borda, com mapa, setas e lupa, e assistir a um vídeo real da lâmina da aula mostrando onde contar. A aba Simulação dá uma prova de 1 hora com as três partes numa lâmina só, em três níveis (Fácil, Mediano e Dia da prova), cronômetro, ajuda de colegas nos níveis mais fáceis e correção com nota no fim, e um guia em que o próprio simulador faz a prova devagar, apontando e explicando o que encontra.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
@@ -204,6 +204,21 @@ textarea{width:100%;border:1px solid color-mix(in srgb,var(--ink) 25%,transparen
 .apont{outline:3px solid #f0b429!important;outline-offset:3px;animation:apont .9s ease-in-out 4}
 @keyframes apont{50%{outline-color:transparent}}
 @media(prefers-reduced-motion:reduce){.apont{animation:none}}
+.gcard{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px;margin:22px 0 0;padding:18px 20px;border-radius:16px;border:1px solid var(--line);background:var(--soft)}
+.gcard h3{margin:0 0 4px;font-size:22px;letter-spacing:-.01em}
+.gcard p{margin:0;max-width:64ch}
+.gcard .btn{margin:0}
+.gbar{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:30;width:min(900px,calc(100% - 20px));display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:12px 14px 14px;border-radius:16px;background:#1d1626;color:#fff;border:1px solid #3d3448;box-shadow:0 14px 34px rgba(10,5,20,.45);overflow:hidden}
+.gtxt{flex:1 1 360px;min-width:0}
+#gStep{display:block;font-size:12px;color:#bdb3c9}
+#gSay{margin:2px 0 0;font-size:16px;line-height:1.45}
+.gctl{display:flex;gap:6px}
+.gctl .btn{height:40px;margin:0}
+#gTime{position:absolute;left:0;right:0;bottom:0;height:3px;background:#8fd3bd;transform-origin:left;transform:scaleX(0)}
+body.guiando main{padding-bottom:190px}
+body.guiando #eye,body.guiando #map,body.guiando .ctl,body.guiando #sheet{pointer-events:none}
+body.guiando #hint{display:none}
+@media(max-width:600px){.gbar{left:0;right:0;bottom:0;transform:none;width:auto;border-radius:16px 16px 0 0;padding:10px 12px 14px;gap:8px}.gctl{width:100%;display:grid;grid-template-columns:1fr auto 1.3fr auto}.gctl .btn{padding:0 10px}#gSay{font-size:15px}body.guiando main{padding-bottom:230px}}
 .foot{padding:22px max(4vw,16px) 30px;color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
 .foot p{max-width:1240px;margin:0 auto}
 @media(max-width:600px){table{font-size:13.5px}th,td{padding:6px 4px}.keys button{min-height:62px;padding:6px 8px;gap:0 6px}.keys span{font-size:13.5px}.keys kbd{width:22px;height:22px}.calc{grid-template-columns:minmax(0,1fr) 104px}.fieldno{margin-left:0}.card{grid-template-columns:96px minmax(0,1fr)}.card canvas{width:96px;height:96px}}
@@ -267,6 +282,7 @@ textarea{width:100%;border:1px solid color-mix(in srgb,var(--ink) 25%,transparen
   <section class="wrap page" id="atlas" hidden></section>
   <section class="wrap page" id="guia" hidden></section>
   <section class="wrap page" id="sim" hidden></section>
+<div class="gbar" id="gbar" hidden role="region" aria-label="Guia da prova"><div class="gtxt"><span id="gStep"></span><p id="gSay" aria-live="polite"></p></div><div class="gctl"><button class="btn dk" id="gPause">Pausar</button><button class="btn dk" id="gVel" aria-label="Mudar a velocidade do guia">1×</button><button class="btn pri" id="gNext">Avançar →</button><button class="btn dk" id="gExit">Sair</button></div><i id="gTime"></i></div>
 </main>
 <footer class="foot"><p>Lâminas, hemogramas e células são simulados para estudo. Modo estudo dá retorno na hora; desligado, funciona como prova e corrige só no fim. Referências editáveis no Guia de prova. Vídeo da lâmina real: <a class="vlink" href="#video">Leucócitos → Vídeo da aula</a>.</p></footer>
 <script>
@@ -332,7 +348,7 @@ function classify(c){const i=idx(c);return{...i,
  ani:c.rdw>REF.rdw[1]?'Anisocitose':'Isocitose'}}
 
 const BENCH=['morfologia','leucocitos','plaquetas'];
-const MODES={facil:{nome:'Fácil',views:['campos'],auto:1,manual:0,help:1,aj:5,fala:1},medio:{nome:'Mediano',views:['campos','varredura'],auto:0,manual:0,help:1,aj:3,fala:0},dia:{nome:'Dia da prova',views:['varredura'],auto:-1,manual:1,help:0,aj:0,fala:0}};
+const MODES={facil:{nome:'Fácil',views:['campos'],auto:1,manual:0,help:1,aj:5,fala:1},medio:{nome:'Mediano',views:['campos','varredura'],auto:0,manual:0,help:1,aj:3,fala:0},dia:{nome:'Dia da prova',views:['varredura'],auto:-1,manual:1,help:0,aj:0,fala:0},guia:{nome:'Guia',views:['varredura'],auto:1,manual:0,help:1,aj:0,fala:0}};
 const EX=()=>!!(state.ex&&state.ex.on);
 const bm=()=>state.tab=='simulacao'?(EX()?state.ex.part:'sim'):state.tab;
 const zoneHelp=()=>!(EX()&&!MODES[state.ex.mode].help);
@@ -498,7 +514,7 @@ function tileCells(tx,ty){const key=tx+','+ty;let T=scan.cells.get(key);if(T)ret
  T={rbc:[],wbc:[],plt:[]};if(tx<0||ty<0||x0>XL||y0>YW){scan.cells.set(key,T);return T}
  const nb=[[-1,0],[0,-1],[-1,-1],[1,-1]].map(([a,b])=>tileCells(tx+a,ty+b)),nbW=nb.flatMap(t=>t.wbc);scan.cells.set(key,T);
  const zs=[[.5,.5],[0,0],[1,0],[0,1],[1,1]].map(([a,b])=>zoneAt(x0+a*TS,y0+b*TS));if(zs.every(z=>z=='vidro'))return T;
- const nW=poisson(R,{boa:.38,transicao:.3,grossa:.3,borda:1.4,vidro:.25}[zs[0]]);
+ const nW=poisson(R,{boa:1.5,transicao:.45,grossa:.35,borda:2.4,vidro:.25}[zs[0]]);
  for(let i=0;i<nW;i++){const w=pickW(R,c);for(let k=0;k<60;k++){const x=x0+R()*TS,y=y0+R()*TS,z=zoneAt(x,y);if(z=='vidro')continue;if(T.wbc.every(o=>Math.hypot(o.x-x,o.y-y)>o.r+w.r+14)&&nbW.every(o=>Math.hypot(o.x-x,o.y-y)>o.r+w.r+14)){T.wbc.push({...w,x,y,zone:z});break}}}
  const base=13*c.sz,sdv=Math.max(.025,(c.rdw-11)*.017),G=60,grid=new Map(),allW=[...T.wbc,...nbW];
  for(const t of nb)for(const o of t.rbc){const kk=Math.floor(o.x/G)+','+Math.floor(o.y/G);(grid.get(kk)||grid.set(kk,[]).get(kk)).push(o)}
@@ -534,7 +550,7 @@ function scanDraw(){const o=slide.getContext('2d'),s=sc(),half=FR/s,dp=K*s;
  for(let ty=ua;ty<=ub;ty++)for(let tx=ta;tx<=tb;tx++)for(const w of tileCells(tx,ty).wbc){
   if(w.ans){const right=w.ans==w.t,cl=state.study?(right?'#0b7a63':'#c0263d'):V;ring(o,w.x,w.y,w.r+px(4),cl,px(2));pill(o,w.x,w.y-w.r-px(6),ABBR[w.ans]+(state.study&&!right?' ✗':''),cl,k,b)}
   if(state.sel===w)ring(o,w.x,w.y,w.r+px(8),'#c4365f',px(3),[px(6),px(4)])}
- {const pt=state.point;if(pt&&pt.scan){ring(o,pt.x,pt.y,pt.r+px(9),'#f0b429',px(3.5));ring(o,pt.x,pt.y,pt.r+px(15),'rgba(240,180,41,.55)',px(2),[px(5),px(4)]);pill(o,pt.x,pt.y<scan.y?pt.y+pt.r+px(24):pt.y-pt.r-px(17),pt.who,'#8a5a00',k,b)}}
+ {const pt=state.point;if(pt&&pt.scan){ring(o,pt.x,pt.y,pt.r+px(9),'#f0b429',px(3.5));ring(o,pt.x,pt.y,pt.r+px(15),'rgba(240,180,41,.55)',px(2),[px(5),px(4)]);pill(o,pt.x,pt.y<scan.y+half*.6?pt.y+pt.r+px(24):pt.y-pt.r-px(17),pt.who,'#8a5a00',k,b)}}
  o.setTransform(K,0,0,K,0,0);const vg=o.createRadialGradient(CX,CY,FR*.68,CX,CY,FR);vg.addColorStop(0,'rgba(70,30,40,0)');vg.addColorStop(1,'rgba(70,30,40,.32)');o.fillStyle=vg;o.fillRect(0,0,S,S);o.restore();
  const z=zoneAt(scan.x,scan.y);if(z!=scan.zone){scan.zone=z;$('#fieldNo').textContent=(zoneHelp()?ZN[z][0]:'Varredura')+(scan.res==2?' · 2×':'');if(!state.sel&&zoneHelp())hint(ZN[z][1])}
  const L=scan.trail[scan.trail.length-1];if(!L||Math.hypot(L[0]-scan.x,L[1]-scan.y)>150){scan.trail.push([Math.round(scan.x),Math.round(scan.y)]);if(scan.trail.length>600)scan.trail.shift();const t=$('#mapTrail');if(t)t.setAttribute('points',scan.trail.join(' '))}
@@ -748,7 +764,7 @@ sheet.addEventListener('change',e=>{const i=e.target;
  if(i.id=='I-none'&&i.checked)document.querySelectorAll('input[name=I]').forEach(x=>x.checked=false);
  if(i.id=='auto'){state.pl.auto=i.checked;if(i.checked)autoQuad();else state.pl.q=new Set();updPlt();drawOverlay()}});
 const AK={ArrowLeft:'l',ArrowRight:'r',ArrowUp:'u',ArrowDown:'d'};
-document.addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,textarea,select,video'))return;const t=bm();
+document.addEventListener('keydown',e=>{if(GI())return;if(e.target.closest&&e.target.closest('input,textarea,select,video'))return;const t=bm();
  if(isScan()&&AK[e.key]){const [dx,dy]=DIRS[AK[e.key]];scanMove(dx*60/scan.res,dy*60/scan.res);e.preventDefault();return}
  if(isVideo()&&!/^[1-6]$/.test(e.key))return;
  if(t=='leucocitos'&&/^[1-6]$/.test(e.key)){classifyW(WT[e.key-1].k);e.preventDefault()}
@@ -782,10 +798,10 @@ let exTimer=0,endArm=0;
 function startExam(mode){if(EX()||!MODES[mode])return;
  state.ex={mode,part:'morfologia',on:true,t0:Date.now(),end:Date.now()+3600e3,back:{study:state.study,view:state.view},used:{},given:{}};state.point=null;$('#fala').hidden=true;
  state.study=false;$('#study').checked=false;state.view=MODES[mode].views[0];state.seed=(Math.random()*1e9)|0;
- state.cs=examCase(mode);resetModes();scanReset();buildPanels();$('#exParts').innerHTML='';$('#exEnd').textContent='Entregar prova';endArm=0;
- clearInterval(exTimer);exTimer=setInterval(tick,500);tick();
+ if(mode=='guia'){let g;for(let k=0;k<60;k++){g=examCase('facil');if(g.poik.length&&g.inc.length)break}state.cs=g}else state.cs=examCase(mode);resetModes();scanReset();buildPanels();$('#exParts').innerHTML='';$('#exEnd').textContent=mode=='guia'?'Sair do guia':'Entregar prova';endArm=0;
+ clearInterval(exTimer);$('#clock').hidden=mode=='guia';if(mode!='guia'){exTimer=setInterval(tick,500);tick()}
  if(location.hash!='#simulacao')history.replaceState(null,'','#simulacao');setTab('simulacao');scrollTo({top:0});
- hint('A prova começou. Faça as partes na ordem que quiser; a correção sai quando você entregar.')}
+ hint(mode=='guia'?'':'A prova começou. Faça as partes na ordem que quiser; a correção sai quando você entregar.')}
 function tick(){if(!EX()){clearInterval(exTimer);return}const left=state.ex.end-Date.now();if(left<=0){submitExam(true);return}
  const s=Math.ceil(left/1000),el=$('#clock');el.textContent=`${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;el.classList.toggle('warn',left<600000);
  if(left<600000&&!state.ex.w10){state.ex.w10=1;hint('Faltam 10 minutos.')}if(left<300000&&!state.ex.w5){state.ex.w5=1;hint('Faltam 5 minutos. Confira se preencheu tudo.')}}
@@ -796,9 +812,9 @@ function updExam(){if(!EX())return;const L=state.lk,P=state.pl,H=P.fields.reduce
  if(box.children.length!=3)box.innerHTML=BENCH.map((m,i)=>`<button data-p="${m}"><span class="pn">${i+1} · </span>${nm[m]}<small></small></button>`).join('');
  [...box.children].forEach(b=>{b.setAttribute('aria-pressed',b.dataset.p==state.ex.part);b.querySelector('small').textContent=pr[b.dataset.p]});
  $('#exMode').textContent=MODES[state.ex.mode].nome}
-$('#exParts').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!EX())return;state.ex.part=b.dataset.p;state.tip=null;state.point=null;BENCH.forEach(m=>$('#p-'+m).hidden=m!=bm());applyView();updExam()});
-$('#exEnd').addEventListener('click',()=>{if(!EX())return;if(Date.now()-endArm<5000){submitExam(false);return}endArm=Date.now();$('#exEnd').textContent='Confirmar entrega';setTimeout(()=>{if(EX())$('#exEnd').textContent='Entregar prova'},5000)});
-addEventListener('beforeunload',e=>{if(EX()){e.preventDefault();e.returnValue=''}});
+$('#exParts').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!EX())return;if(GI()){gJump(b.dataset.p);return}state.ex.part=b.dataset.p;state.tip=null;state.point=null;BENCH.forEach(m=>$('#p-'+m).hidden=m!=bm());applyView();updExam()});
+$('#exEnd').addEventListener('click',()=>{if(!EX())return;if(GI()){gExit();return}if(Date.now()-endArm<5000){submitExam(false);return}endArm=Date.now();$('#exEnd').textContent='Confirmar entrega';setTimeout(()=>{if(EX()&&!GI())$('#exEnd').textContent='Entregar prova'},5000)});
+addEventListener('beforeunload',e=>{if(EX()&&!GI()){e.preventDefault();e.returnValue=''}});
 const pBR=s=>{s=String(s||'').trim().replace(/\s/g,'');if(!s)return NaN;if(/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s))s=s.replace(/\./g,'');return parseFloat(s.replace(',','.'))};
 const valOf=id=>(($(id)||{}).value||'').trim();
 function submitExam(timeout){if(!EX())return;clearInterval(exTimer);
@@ -838,6 +854,7 @@ function submitExam(timeout){if(!EX())return;clearInterval(exTimer);
 function buildSim(){const ex=state.ex;if(ex&&ex.report){$('#sim').innerHTML=ex.report;return}
  $('#sim').innerHTML=`<h2 class="pt">Simulação de prova</h2>
  <p class="lead">Uma lâmina e 1 hora para as três partes, como na prova: morfologia (VCM, HCM, CHCM e TCFIO), contagem diferencial de leucócitos e contagem de plaquetas. Faça na ordem que quiser. Não há correção durante a prova: o resultado sai quando você entregar ou quando o tempo acabar.</p>
+ <div class="gcard"><div><h3>Guia: veja uma prova sendo feita</h3><p>O simulador faz sozinho uma prova do Fácil: lê o hemograma, faz as contas, passa a lâmina, aponta o que encontra e diz o que achou em cada parte. Você assiste, pausa, acelera ou pula para a parte que quiser.</p></div><button class="btn pri" data-sim="guia">Ver o guia</button></div>
  <div class="modes">
   <div class="mode"><h3>Fácil</h3><p>Para pegar o ritmo.</p><ul><li>Hemácias de 3, 4 ou 5 milhões: as contas fecham em números redondos.</li><li>Casos clássicos, com no máximo um tipo de poiquilócito e uma inclusão.</li><li>Leucócitos em campos prontos, e o eosinófilo aparece fácil.</li><li>Plaquetas grandes; o simulador conta as hemácias do quadrante por você.</li><li>5 ajudas: Karino, Mawugnão, Paulinho, Cynaro e Elisangelo falam ou apontam algo, uma vez cada.</li></ul><button class="btn pri" data-sim="facil">Começar no Fácil</button></div>
   <div class="mode"><h3>Mediano</h3><p>Mais atenção aos dados.</p><ul><li>Valores quebrados (hemácias com duas casas) e hemograma fora da ordem das fórmulas.</li><li>Qualquer um dos 10 casos, com até 3 poiquilócitos e inclusões.</li><li>Leucócitos em campos ou na varredura; pode cair a regra dos 200.</li><li>Plaquetas no tamanho real; contar o quadrante por você é opcional.</li><li>3 ajudas: Karino, Mawugnão e Paulinho só apontam, sem falar.</li></ul><button class="btn pri" data-sim="medio">Começar no Mediano</button></div>
@@ -845,6 +862,7 @@ function buildSim(){const ex=state.ex;if(ex&&ex.report){$('#sim').innerHTML=ex.r
  </div>
  <p class="mute">Começar zera o treino em andamento. Durante a prova as outras abas ficam fechadas e o modo estudo fica desligado. Antes, vale ver o <a class="vlink" href="#video">vídeo da lâmina real da aula</a>.</p>`}
 $('#sim').addEventListener('click',e=>{const b=e.target.closest('[data-sim]');if(!b)return;const a=b.dataset.sim;
+ if(a=='guia'){guiaStart();return}
  if(a=='again'){state.ex=null;buildSim();scrollTo({top:0})}else if(a=='train'){state.ex=null;location.hash='morfologia'}else startExam(a)});
 sheet.addEventListener('input',()=>{if(EX())updExam()});
 sheet.addEventListener('change',()=>{if(EX())updExam()});
@@ -852,7 +870,7 @@ sheet.addEventListener('change',()=>{if(EX())updExam()});
 /* ---------- ajuda dos colegas na simulação ---------- */
 const AJ=['Karino','Mawugnão','Paulinho','Cynaro','Elisangelo'],AJC=['#e9809b','#ad90e4','#8fd3bd','#e6d39a','#9cc3f0'];
 const INCS={hj:'um corpúsculo de Howell-Jolly (a bolinha roxa)',cab:'um anel de Cabot (o anel fino roxo)',pb:'pontilhado basófilo (os pontinhos azuis)'};
-function buildAjuda(){const box=$('#ajuda');if(!EX()){box.hidden=true;$('#fala').hidden=true;return}
+function buildAjuda(){const box=$('#ajuda');if(!EX()||state.ex.mode=='guia'){box.hidden=true;$('#fala').hidden=true;return}
  const M=MODES[state.ex.mode],u=state.ex.used,left=M.aj-Object.keys(u).length;box.hidden=false;
  $('#ajNote').innerHTML=!M.aj?'<b>Pedir ajuda</b> · no Dia da prova ninguém pode ajudar.':`<b>Pedir ajuda</b> · ${M.fala?'eles falam ou apontam':'eles só apontam'}, uma vez cada (${left} ${left==1?'restante':'restantes'}).`;
  $('#ajPeople').innerHTML=AJ.map((n,i)=>!M.aj||i<M.aj?`<button data-who="${i}"${!M.aj||u[i]?' disabled':''}><i style="--c:${AJC[i]}">${n[0]}</i>${n}</button>`:'').join('')}
@@ -900,6 +918,104 @@ $('#ajPeople').addEventListener('click',e=>{const b=e.target.closest('button[dat
  ex.used[i]=1;ex.given[h.key]=1;f.innerHTML=`<i style="--c:${AJC[i]}">${AJ[i][0]}</i><p><b>${AJ[i]}</b> ${M.fala?`disse: “${h.say}”`:h.act}</p>`;
  state.point=h.pt?{...h.pt,who:AJ[i]}:null;if(h.el)apontar(h.el);if(h.map)mapHelp();
  if(h.pt)$('#eye').scrollIntoView({block:'nearest',behavior:'smooth'});drawOverlay();buildAjuda()});
+
+/* ---------- guia: o simulador faz uma prova do Fácil sozinho ---------- */
+let G=null;
+const GI=()=>!!(G&&EX()&&state.ex.mode=='guia');
+const PN={morfologia:'Morfologia',leucocitos:'Leucócitos',plaquetas:'Plaquetas'};
+const ATD=k=>{for(const s of ATLAS)for(const it of s.items)if(it[0]==k)return it[2];return''};
+const gF=r=>fmt(r,Math.abs(r-Math.round(r))<1e-9?0:1);
+const gH=()=>{const P=state.pl;return P.fields.reduce((a,f)=>a+f.h*4,0)+P.q.size*4},gN=()=>{const P=state.pl;return P.fields.reduce((a,f)=>a+f.p,0)+P.p.size};
+const gEye=()=>$('#eye').scrollIntoView({block:'center',behavior:'smooth'});
+function gBlink(el){if(!el)return;el.classList.remove('apont');void el.offsetWidth;el.classList.add('apont');setTimeout(()=>el.classList.remove('apont'),4000)}
+function gEl(x){const e=typeof x=='string'?document.querySelector(x):x;if(e)apontar(e.closest('.letter')||e)}
+function gLater(fn,ms){const s={fn,done:0};s.t=setTimeout(()=>{if(!s.done){s.done=1;fn()}},ms/G.vel);G.subs.push(s)}
+function gType(sel,val,delay,look){const el=$(sel);if(!el)return;el.value='';const a={done:0,finish(){if(a.done)return;a.done=1;clearTimeout(a.t);clearInterval(a.iv);el.value=val;updExam()}};
+ a.t=setTimeout(()=>{look?apontar(el):gBlink(el);let i=0;a.iv=setInterval(()=>{if(G&&G.paused)return;i++;el.value=val.slice(0,i);if(i>=val.length)a.finish()},80/G.vel)},(delay||0)/G.vel);G.subs.push({fn:()=>a.finish(),done:0})}
+function gChk(id){const el=document.getElementById(id);if(!el)return;el.checked=true;gBlink(el.closest('label'));updExam()}
+function gMove(x,y,ms){const x0=scan.x,y0=scan.y,d=(ms||1100)/G.vel,t0=performance.now(),a={done:0,finish(){if(a.done)return;a.done=1;cancelAnimationFrame(a.raf);scan.x=x;scan.y=y;scanDraw()}};
+ const f=now=>{if(a.done)return;const k=Math.min(1,(now-t0)/d),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;scan.x=x0+(x-x0)*e;scan.y=y0+(y-y0)*e;scanDraw();if(k<1)a.raf=requestAnimationFrame(f);else a.finish()};
+ a.raf=requestAnimationFrame(f);G.subs.push({fn:()=>a.finish(),done:0})}
+function gPt(o,who){const t=bm();state.point={fd:state.fd[t],x:o.x,y:o.y,r:(o.cr||o.r||4)*1.05,who};drawOverlay();gEye()}
+function gFind(pred){for(let k=0;k<14;k++){if(!state.fd.morfologia)showField(false);const c=state.fd.morfologia.rbc.filter(o=>!o.edge&&pred(o)&&Math.hypot(o.x-CX,o.y-CY)<FR-40).sort((a,b)=>Math.hypot(a.x-CX,a.y-CY)-Math.hypot(b.x-CX,b.y-CY));if(c.length)return c[0];nextField()}return null}
+function gPath(){const P=[];let row=0;for(let y=480;y<=3700;y+=800,row++){const xs=[];for(let x=4450;x<=9300;x+=800)xs.push(x);(row%2?xs.reverse():xs).forEach(x=>P.push([x,y]))}return P}
+function gSeek(){const P=G.path||(G.path=gPath()),lim=FR/sc();
+ for(;G.zi<P.length;G.zi++){const [x,y]=P[G.zi];let best=null,bd=1e9;for(const T of nearTiles(Math.floor(x/TS),Math.floor(y/TS)))for(const w of T.wbc){const d=Math.hypot(w.x-x,w.y-y);if(!w.ans&&w.zone=='boa'&&d<lim-w.r-6&&d<bd){bd=d;best=w}}if(best)return{x,y,w:best}}return null}
+const wN=k=>WT.find(t=>t.k==k).n;
+function gCell(){const r=gSeek();if(!r)return'Não achei mais leucócitos na zona boa.';const w=r.w,mv=Math.hypot(r.x-scan.x,r.y-scan.y)>5,pt=()=>{state.point={scan:1,x:w.x,y:w.y,r:w.r,who:wN(w.t)};state.sel=w;scanDraw();lupaDraw()};
+ if(mv)gMove(r.x,r.y);gLater(pt,mv?1200:50);gLater(()=>{state.sel=w;classifyW(w.t);pt()},mv?4200:3200);
+ const nm=NAME[w.t].toLowerCase();return`${mv?'Ando a lâmina até o próximo leucócito. ':''}Achei um ${nm}: ${TIP[w.t]}. Marco ${wN(w.t).toLowerCase()} (tecla ${WT.findIndex(t=>t.k==w.t)+1}).`}
+function gFastLk(){const a={done:0,until:()=>a.done,finish(){if(a.done)return;let k=0;while(!state.lk.done&&k++<1500){const r=gSeek();if(!r)break;scan.x=r.x;scan.y=r.y;state.sel=r.w;classifyW(r.w.t)}a.done=1;clearInterval(a.iv);state.point=null;scanDraw()}};
+ a.iv=setInterval(()=>{if(G.paused)return;if(state.lk.done){a.finish();return}const r=gSeek();if(!r){a.finish();return}if(Math.hypot(r.x-scan.x,r.y-scan.y)>5){scan.x=r.x;scan.y=r.y;state.point=null;scanDraw();return}state.sel=r.w;classifyW(r.w.t)},150/G.vel);G.anim=a}
+function gPltField(){const fd=state.fd.plaquetas,P=state.pl,idx=fd.plt.map((p,i)=>i).filter(i=>!P.p.has(i)).sort((a,b)=>fd.plt[a].y-fd.plt[b].y);let j=0;
+ const a={done:0,until:()=>a.done,finish(){if(a.done)return;a.done=1;clearInterval(a.iv);idx.forEach(i=>P.p.add(i));state.point=null;updPlt();drawOverlay()}};
+ a.iv=setInterval(()=>{if(G.paused)return;if(j>=idx.length){a.finish();return}const i=idx[j++],q=fd.plt[i];P.p.add(i);state.point={fd,x:q.x,y:q.y,r:q.r,who:'Plaqueta'};updPlt();drawOverlay()},900/G.vel);G.anim=a}
+function gFastPlt(){const all=()=>{const fd=state.fd.plaquetas;fd.plt.forEach((q,i)=>state.pl.p.add(i))};
+ const a={done:0,until:()=>a.done,finish(){if(a.done)return;let k=0;while(k++<80){all();if(gH()>=1000)break;nextField()}a.done=1;clearInterval(a.iv);state.point=null;updPlt();drawOverlay()}};
+ a.iv=setInterval(()=>{if(G.paused)return;const fd=state.fd.plaquetas;if(state.pl.p.size<fd.plt.length){all();updPlt();drawOverlay();return}if(gH()>=1000){a.finish();return}nextField()},800/G.vel);G.anim=a}
+function gReset(p){const c=state.cs;state.point=null;
+ if(p=='morfologia'){$('#p-morfologia').innerHTML=morphHTML(c);state.fi.morfologia=0;state.fd.morfologia=null;showField(false)}
+ if(p=='leucocitos'){state.lk=newLk();scanReset();G.zi=0;state.sel=null;$('#p-leucocitos').innerHTML=leukoHTML(c);state.view='varredura';applyView();const t=$('#mapTrail');if(t)t.setAttribute('points','')}
+ if(p=='plaquetas'){state.pl={fields:[],q:new Set(),p:new Set(),auto:true,ex:true,last:''};state.fi.plaquetas=0;state.fd.plaquetas=null;$('#p-plaquetas').innerHTML=pltHTML(c);showField(false);updPlt()}
+ updExam()}
+function gSteps(){const S=[],add=(part,o)=>S.push({part,...o}),c=state.cs,cl=classify(c),Lm=laudo(c),rel=(v,k)=>v<REF[k][0]?'abaixo':v>REF[k][1]?'acima':'dentro';
+ /* 1 · morfologia */
+ add('morfologia',{first:1,run:()=>{gReset('morfologia');gEye();return'Este é o guia: eu faço uma prova do Fácil do começo ao fim, devagar, mostrando onde olhar e dizendo o que encontro. Você pode pausar, mudar a velocidade ou tocar numa parte lá em cima para pular até ela.'}});
+ add('morfologia',{run:()=>{gEl('#p-morfologia table');return`Começo pelo hemograma: hemácias ${fmt(c.hm,2)} milhões/µL, hemoglobina ${fmt(c.hb)} g/dL, hematócrito ${fmt(c.ht)}% e RDW ${fmt(c.rdw)}%. Com esses números faço os três índices.`}});
+ [['vcm','VCM','Ht ÷ Hm × 10',`${fmt(c.ht)} ÷ ${fmt(c.hm,2)} × 10`,'fL'],['hcm','HCM','Hb ÷ Hm × 10',`${fmt(c.hb)} ÷ ${fmt(c.hm,2)} × 10`,'pg'],['chcm','CHCM','Hb ÷ Ht × 100',`${fmt(c.hb)} ÷ ${fmt(c.ht)} × 100`,'g/dL']].forEach(([k,N,f,e,u])=>
+  add('morfologia',{run:()=>{gType('#in-'+k,fmt(cl[k]),300,1);return`${N} = ${f} = ${e} = ${fmt(cl[k])} ${u}. Fica ${rel(cl[k],k)} da referência (${rng(k)}).`}}));
+ add('morfologia',{run:()=>{gEl('#tam-'+cl.tam);gLater(()=>{gChk('tam-'+cl.tam);gChk('ani-'+cl.ani)},1500);return`T, tamanho: com VCM de ${fmt(cl.vcm)} fL a lâmina é ${cl.tam.toLowerCase()}. O RDW de ${fmt(c.rdw)}% ${cl.ani=='Anisocitose'?`passa de ${fr(REF.rdw[1])}%, então tem anisocitose`:`não passa de ${fr(REF.rdw[1])}%, então é isocitose`}.`}});
+ add('morfologia',{run:()=>{gEl('#cor-'+cl.cor);gLater(()=>gChk('cor-'+cl.cor),1500);return`C, coloração: HCM de ${fmt(cl.hcm)} pg e CHCM de ${fmt(cl.chcm)} g/dL, então ela é ${cl.cor.toLowerCase()}.${c.pol>0?' A policromasia eu confiro olhando a lâmina.':''}`}});
+ add('morfologia',{run:()=>{gEye();gLater(()=>nextField(),3000);return'Agora olho a lâmina. Passo vários campos procurando hemácias com forma diferente (F), coisas dentro delas (I) e hemácias maiores e azuladas (policromasia).'}});
+ c.poik.forEach(([k])=>add('morfologia',{run:()=>{const nm=k=='eli'&&c.eli1?c.eli1:POIKP[k].replace(/s$/,''),id=k=='eli'&&c.eli1&&/oval/i.test(c.eli1)?'ova':k,o=gFind(r=>r.k==k);
+  if(!o){gLater(()=>gChk('F-'+k),1500);return`Tem ${POIKP[k]} nessa lâmina. Marco no F.`}
+  gPt(o,nm[0].toUpperCase()+nm.slice(1));gLater(()=>gChk('F-'+k),3000);return`Campo ${state.fi.morfologia+1}: achei um ${nm.toLowerCase()}. ${ATD(id)} Marco no F.`}}));
+ if(!c.poik.length)add('morfologia',{run:()=>{gLater(()=>nextField(),1500);gLater(()=>gChk('F-none'),3200);return'Passei por vários campos e as hemácias têm forma normal: redondas, com o halo claro no meio. Marco “Sem poiquilocitose” no F.'}});
+ c.inc.forEach(([k])=>add('morfologia',{run:()=>{const o=gFind(r=>r.inc&&r.inc.includes(k));if(!o){gLater(()=>gChk('I-'+k),1500);return`Tem ${INCS[k]} em algumas hemácias. Marco no I.`}
+  gPt(o,{hj:'Howell-Jolly',cab:'Cabot',pb:'Pontilhado'}[k]);gLater(()=>gChk('I-'+k),3000);return`Campo ${state.fi.morfologia+1}: esta hemácia tem ${INCS[k]}. ${ATD(k)} Marco no I.`}}));
+ if(!c.inc.length)add('morfologia',{run:()=>{gLater(()=>gChk('I-none'),2500);return'Também não vi nada dentro das hemácias: sem Howell-Jolly, anel de Cabot ou pontilhado. Marco “Ausentes” no I.'}});
+ if(c.pol>0)add('morfologia',{run:()=>{const o=gFind(r=>r.k=='pol');if(o)gPt(o,'Policromatófilo');gLater(()=>gChk('pol'),3000);return`${o?`Campo ${state.fi.morfologia+1}: esta`:'Tem'} hemácia maior e azulada${o?' é':':'} um policromatófilo. ${ATD('pol')} Marco policromasia no C.`}});
+ add('morfologia',{run:()=>{gType('#out',Lm.O,400,1);return`O, outros: ${Lm.O}`}});
+ add('morfologia',{run:()=>{gEl('#p-morfologia .letter');return`Morfologia pronta. T: ${Lm.T} C: ${Lm.C} F: ${Lm.F} I: ${Lm.I}`}});
+ /* 2 · leucócitos */
+ add('leucocitos',{first:1,run:()=>{gReset('leucocitos');gEye();return'Na diferencial eu uso a varredura: ando pela lâmina como no microscópio. Comecei na cabeça, a parte grossa: as hemácias estão empilhadas em cordões e os leucócitos ficam espremidos. Aqui não se conta.'}});
+ add('leucocitos',{run:()=>{gMove(3250,2000,1800);return'Indo para a direita chego na transição: as hemácias ainda se encostam muito. Continuo andando.'}});
+ add('leucocitos',{run:()=>{gMove(4700,2000,1800);gLater(mapHelp,2000);return'Corpo da lâmina: as hemácias ficam lado a lado, quase sem se tocar. É aqui que eu conto. No mapa, a faixa amarela é essa região.'}});
+ add('leucocitos',{run:()=>{gEye();return`Leucócitos totais: ${int(c.leu)}/µL. Vou andar em zigue-zague pela zona boa, campo por campo, e contar cada leucócito uma vez só, até 100. Os primeiros eu mostro devagar.`}});
+ for(let i=0;i<6;i++)add('leucocitos',{run:gCell});
+ add('leucocitos',{run:()=>{gFastLk();return'Agora sigo no mesmo jeito, acelerado, até 100 células. Se nas primeiras 100 não aparecer nenhum eosinófilo, a regra manda contar até 200.'}});
+ add('leucocitos',{run:()=>{const L=state.lk;gEl('#lkTally');return`Contei ${L.n} células${L.ext?': como não apareceu eosinófilo nas primeiras 100, fui até 200':''}. Na folha de contagem ficou: ${list(WT.map(t=>`${t.n.toLowerCase()} ${L.c[t.k]}`))}.`}});
+ add('leucocitos',{run:()=>{const L=state.lk,n=L.n||1,r=L.c.s/n*100,ab=r*c.leu/100;gType('#lkr-s',gF(r),300,1);gType('#lka-s',int(ab),2200);return`Agora a tabela. Relativo = nº ÷ ${n} × 100. Absoluto = relativo × ${int(c.leu)} ÷ 100. Segmentados: ${L.c.s} ÷ ${n} × 100 = ${gF(r)}%; ${gF(r)} × ${int(c.leu)} ÷ 100 = ${int(ab)}/µL.`}});
+ add('leucocitos',{dur:7500,run:()=>{const L=state.lk,n=L.n||1;WT.filter(t=>t.k!='s').forEach((t,j)=>{const r=L.c[t.k]/n*100;gType('#lkr-'+t.k,gF(r),j*900);gType('#lka-'+t.k,int(r*c.leu/100),j*900+450)});return'Faço a mesma conta nas outras linhas.'}});
+ add('leucocitos',{run:()=>{const L=state.lk,n=L.n||1,out=WT.map(t=>{const r=L.c[t.k]/n*100;return r<REF[t.k][0]?`${t.n.toLowerCase()} ${gF(r)}%, abaixo da referência (${rng(t.k)})`:r>REF[t.k][1]?`${t.n.toLowerCase()} ${gF(r)}%, acima da referência (${rng(t.k)})`:''}).filter(Boolean);gEl('#p-leucocitos .extab');return out.length?`Comparo com a referência em %: ${list(out)}. O resto está dentro.`:'Comparo com a referência em %: todos dentro. Diferencial pronta.'}});
+ /* 3 · plaquetas */
+ add('plaquetas',{first:1,run:()=>{gReset('plaquetas');gEye();return'Nas plaquetas eu uso campos na imersão. Em cada campo conto as hemácias do quadrante claro e multiplico por 4, e conto todas as plaquetas do campo inteiro.'}});
+ add('plaquetas',{run:()=>{const q=state.pl.q.size;gBlink(document.querySelector('#p-plaquetas .tally'));return`Quadrante claro deste campo: ${q} hemácias. ${q} × 4 = ${q*4} hemácias no campo. No Fácil o simulador conta o quadrante por mim; no Dia da prova é você quem conta, uma a uma.`}});
+ add('plaquetas',{run:()=>{gPltField();return'Agora as plaquetas: fragmentos roxos pequenos, sem núcleo, bem menores que uma hemácia. Procuro no campo todo, de cima para baixo, e marco cada uma.'}});
+ add('plaquetas',{run:()=>{const P=state.pl;return`Campo 1: ${P.q.size*4} hemácias e ${P.p.size} plaqueta${P.p.size==1?'':'s'}. Passo de campo e repito até somar 1.000 hemácias.`}});
+ add('plaquetas',{run:()=>{gFastPlt();return'Sigo campo por campo, acelerado, somando hemácias e plaquetas na tabela.'}});
+ add('plaquetas',{run:()=>{const H=gH(),N=gN(),v=N/H*c.hm*1e6;gType('#ex-plt',int(v),600,1);return`Cheguei a ${int(H)} hemácias e ${N} plaquetas. Plaquetas/µL = plaquetas ÷ hemácias × hemácias/µL = ${N} ÷ ${int(H)} × ${int(c.hm*1e6)} = ${int(v)}/µL.`}});
+ add('plaquetas',{run:()=>{const v=gN()/gH()*c.hm*1e6,ec=v<REF.plt[0]?'Plaquetopenia':v>REF.plt[1]?'Plaquetose':'Dentro da referência',el=$('#ex-pltc');gEl(el);gLater(()=>{el.value=ec;gBlink(el);updExam()},1500);return`A referência é ${rng('plt')}: ${ec=='Plaquetopenia'?'o valor está abaixo, é plaquetopenia':ec=='Plaquetose'?'o valor está acima, é plaquetose':'o valor está dentro dela'}.`}});
+ add(null,{last:1,run:()=>{scrollTo({top:0,behavior:'smooth'});return'Pronto: essa foi a prova inteira. Na Simulação você faz tudo isso sozinho, em 1 hora. No Fácil ainda tem 5 colegas para pedir ajuda.'}});
+ return S}
+function gButtons(){if(!G)return;const e=G.end;$('#gPause').textContent=e?'Ver de novo':G.paused?'Continuar':'Pausar';$('#gNext').textContent=e?'Começar o Fácil':'Avançar →';$('#gVel').hidden=e;$('#gVel').textContent=String(G.vel).replace('.',',')+'×'}
+function gClear(){clearTimeout(G.t);clearInterval(G.iv);G.t=G.iv=0;const t=$('#gTime');t.style.transition='none';t.style.transform='scaleX(0)'}
+function gStop(){gClear();const subs=G.subs;G.subs=[];subs.forEach(s=>{clearTimeout(s.t);if(!s.done){s.done=1;s.fn()}});if(G.anim){const a=G.anim;G.anim=null;a.finish()}}
+function gArm(){gClear();if(G.paused||G.end)return;const d=G.dur/G.vel;G.t0=Date.now();
+ if(G.anim&&G.anim.until){G.iv=setInterval(()=>{if(G.anim&&!G.anim.until())return;clearInterval(G.iv);G.iv=0;G.anim=null;G.t=setTimeout(()=>gGo(G.i+1),Math.max(2500/G.vel,d-(Date.now()-G.t0)))},150);return}
+ const t=$('#gTime');void t.offsetWidth;t.style.transition=`transform ${d}ms linear`;t.style.transform='scaleX(1)';G.t=setTimeout(()=>gGo(G.i+1),d)}
+function gGo(i){if(!G)return;gStop();if(i>=G.steps.length)return;G.i=i;const s=G.steps[i];if(s.part&&state.ex.part!=s.part){state.ex.part=s.part;state.tip=null;state.point=null;BENCH.forEach(m=>$('#p-'+m).hidden=m!=bm());applyView();updExam()}
+ const txt=s.run()||'';$('#gSay').textContent=txt;$('#gStep').textContent=`Guia · ${PN[state.ex.part]} · passo ${i+1} de ${G.steps.length}`;
+ G.dur=s.dur||Math.min(13000,Math.max(4500,2000+txt.length*52));G.end=!!s.last;gButtons();gArm()}
+function gJump(p){const i=G.steps.findIndex(s=>s.part==p&&s.first);if(i>=0){G.paused=false;gGo(i)}}
+function guiaStart(){startExam('guia');G={steps:gSteps(),i:-1,paused:false,vel:1,t:0,iv:0,anim:null,subs:[],zi:0,end:false,dur:0};document.body.classList.add('guiando');$('#gbar').hidden=false;gGo(0)}
+function gExit(){if(!G)return;gStop();G=null;document.body.classList.remove('guiando');$('#gbar').hidden=true;$('#clock').hidden=false;const r=$('#mapHelp');if(r)r.setAttribute('opacity',0);
+ const ex=state.ex;if(ex){ex.on=false;state.point=null;state.study=ex.back.study;$('#study').checked=state.study;state.view=ex.back.view;$('#exEnd').textContent='Entregar prova';state.ex=null}
+ loadCase(state.ci,false);setTab('simulacao');scrollTo({top:0})}
+$('#gPause').addEventListener('click',()=>{if(!G)return;if(G.end){gExit();guiaStart();return}G.paused=!G.paused;if(G.paused)gClear();else gArm();gButtons()});
+$('#gNext').addEventListener('click',()=>{if(!G)return;if(G.end){gExit();startExam('facil');return}G.paused=false;gGo(G.i+1)});
+$('#gVel').addEventListener('click',()=>{if(!G)return;G.vel=G.vel==1?1.5:G.vel==1.5?2:1;gButtons();if(!G.paused)gArm()});
+$('#gExit').addEventListener('click',()=>gExit());
 
 /* ---------- atlas ---------- */
 const ATLAS=[
