@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Simulador de lâmina</title>
-<meta name="claude:search" content="Simulador de microscópio para treinar hematologia prática. O estudante vê um esfregaço de sangue corado no campo redondo da ocular e faz a contagem diferencial de leucócitos, a contagem de plaquetas em 1.000 hemácias e a descrição da morfologia eritrocitária pelo roteiro TCFIO, com cálculo de VCM, HCM e CHCM e correção automática. Tem onze lâminas de treino, uma delas montada com os números de uma aula prática, folha de contagem em quadradinhos, atlas de células e guia de fórmulas, com cara de bancada de laboratório e cores de esfregaço real. Na diferencial dá para varrer a lâmina inteira, da zona grossa à borda, com mapa, setas e lupa, e assistir a um vídeo real da lâmina da aula mostrando onde contar. A aba Simulação dá uma prova de 1 hora com as três partes numa lâmina só, em três níveis (Fácil, Mediano e Dia da prova), cronômetro e correção com nota no fim.">
+<meta name="claude:search" content="Simulador de microscópio para treinar hematologia prática. O estudante vê um esfregaço de sangue corado no campo redondo da ocular e faz a contagem diferencial de leucócitos, a contagem de plaquetas em 1.000 hemácias e a descrição da morfologia eritrocitária pelo roteiro TCFIO, com cálculo de VCM, HCM e CHCM e correção automática. Tem onze lâminas de treino, uma delas montada com os números de uma aula prática, folha de contagem em quadradinhos, atlas de células e guia de fórmulas, com cara de bancada de laboratório e cores de esfregaço real. Na diferencial dá para varrer a lâmina inteira, da zona grossa à borda, com mapa, setas e lupa, e assistir a um vídeo real da lâmina da aula mostrando onde contar. A aba Simulação dá uma prova de 1 hora com as três partes numa lâmina só, em três níveis (Fácil, Mediano e Dia da prova), cronômetro, ajuda de colegas nos níveis mais fáceis e correção com nota no fim.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
@@ -192,6 +192,18 @@ textarea{width:100%;border:1px solid color-mix(in srgb,var(--ink) 25%,transparen
 .sel{height:44px;min-width:220px;font-size:16px}
 .vlink{color:var(--pri);font-weight:600}
 @media(max-width:600px){.exbar{gap:6px 8px;padding:8px}.exparts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}.exparts .pn{display:none}.exparts button{min-height:40px;padding:2px 6px;font-size:14px;text-align:center}.exparts button small{font-size:11.5px}.clock{font-size:21px}.exmode{display:none}#exEnd{height:40px;padding:0 12px}}
+.ajuda{margin-top:14px;padding-top:12px;border-top:1px solid #2e2638}
+#ajNote{margin:0 0 8px;color:#bdb3c9;font-size:14px}
+#ajNote b{color:#fff}
+.ajp{display:flex;flex-wrap:wrap;gap:6px}
+.ajp button{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 12px 0 5px;border-radius:20px;border:1px solid #3d3448;background:#2a2333;color:#fff;font-weight:600;font-size:14px;cursor:pointer}
+.ajp button:disabled{opacity:.4;cursor:default;text-decoration:line-through}
+.ajp i,.fala i{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--c);color:#1d1626;font:800 14px/1 Archivo,system-ui,sans-serif;font-style:normal;flex:none}
+.fala{display:flex;gap:10px;align-items:flex-start;margin-top:10px;padding:10px 12px;border-radius:14px;background:#f2ecfb;color:#1d1626}
+.fala p{margin:3px 0 0;font-size:15px;line-height:1.45}
+.apont{outline:3px solid #f0b429!important;outline-offset:3px;animation:apont .9s ease-in-out 4}
+@keyframes apont{50%{outline-color:transparent}}
+@media(prefers-reduced-motion:reduce){.apont{animation:none}}
 .foot{padding:22px max(4vw,16px) 30px;color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
 .foot p{max-width:1240px;margin:0 auto}
 @media(max-width:600px){table{font-size:13.5px}th,td{padding:6px 4px}.keys button{min-height:62px;padding:6px 8px;gap:0 6px}.keys span{font-size:13.5px}.keys kbd{width:22px;height:22px}.calc{grid-template-columns:minmax(0,1fr) 104px}.fieldno{margin-left:0}.card{grid-template-columns:96px minmax(0,1fr)}.card canvas{width:96px;height:96px}}
@@ -240,6 +252,8 @@ textarea{width:100%;border:1px solid color-mix(in srgb,var(--ink) 25%,transparen
         <label class="sw" id="studySw"><input type="checkbox" id="study" checked><span>Modo estudo</span></label>
         <span class="fieldno" id="fieldNo">Campo 1</span>
       </div>
+      <div class="ajuda" id="ajuda" hidden><p id="ajNote"></p><div class="ajp" id="ajPeople" role="group" aria-label="Pedir ajuda"></div></div>
+      <div class="fala" id="fala" hidden aria-live="polite"></div>
       <div class="chap" id="chap" hidden><button data-s="0">Zona grossa</button><button data-s="10.7">Zona boa</button><button data-s="34.7">Borda final</button><button id="vidPlay">Pausar</button><p>Vídeo real da aula, sem áudio, em trechos acelerados 1,5×.</p></div>
       <div class="map" id="map" hidden><svg id="mapSvg" viewBox="-900 -300 13800 4800" preserveAspectRatio="none" role="img" aria-label="Mapa da lâmina: toque para ir até um ponto"></svg><div class="maplab"><span>Cabeça: grossa</span><span>Corpo: conte aqui</span><span>Cauda e borda</span></div></div>
       <p class="hint" id="hint" aria-live="polite"></p>
@@ -318,7 +332,7 @@ function classify(c){const i=idx(c);return{...i,
  ani:c.rdw>REF.rdw[1]?'Anisocitose':'Isocitose'}}
 
 const BENCH=['morfologia','leucocitos','plaquetas'];
-const MODES={facil:{nome:'Fácil',views:['campos'],auto:1,manual:0,help:1},medio:{nome:'Mediano',views:['campos','varredura'],auto:0,manual:0,help:1},dia:{nome:'Dia da prova',views:['varredura'],auto:-1,manual:1,help:0}};
+const MODES={facil:{nome:'Fácil',views:['campos'],auto:1,manual:0,help:1,aj:5,fala:1},medio:{nome:'Mediano',views:['campos','varredura'],auto:0,manual:0,help:1,aj:3,fala:0},dia:{nome:'Dia da prova',views:['varredura'],auto:-1,manual:1,help:0,aj:0,fala:0}};
 const EX=()=>!!(state.ex&&state.ex.on);
 const bm=()=>state.tab=='simulacao'?(EX()?state.ex.part:'sim'):state.tab;
 const zoneHelp=()=>!(EX()&&!MODES[state.ex.mode].help);
@@ -445,7 +459,8 @@ function drawOverlay(){const o=ov.getContext('2d');o.setTransform(K,0,0,K,0,0);o
   for(const i of P.p){const c=fd.plt[i];ring(o,c.x,c.y,c.r+px(5),'#d4366a',px(2.2))}}
  if(t=='leucocitos'){for(const w of fd.wbc){if(w.ans){const right=w.ans==w.t,cl=state.study?(right?OK:BAD):V;ring(o,w.x,w.y,w.r+px(4),cl,px(2));pill(o,w.x,w.y-w.r-px(6),ABBR[w.ans]+(state.study&&!right?' ✗':''),cl,k)}
   if(state.sel===w)ring(o,w.x,w.y,w.r+px(8),'#c4365f',px(3),[px(6),px(4)])}}
- if(t=='morfologia'&&state.tip){const h=state.tip,c=h.o;ring(o,c.x,c.y,(c.r||4)+px(5),'#c4365f',px(2.5));pill(o,c.x,c.y-(c.r||4)-px(8),cellName(h),V,k)}}
+ if(t=='morfologia'&&state.tip){const h=state.tip,c=h.o;ring(o,c.x,c.y,(c.r||4)+px(5),'#c4365f',px(2.5));pill(o,c.x,c.y-(c.r||4)-px(8),cellName(h),V,k)}
+ const pt=state.point;if(pt&&pt.fd&&pt.fd===fd){ring(o,pt.x,pt.y,pt.r+px(9),'#f0b429',px(3.5));ring(o,pt.x,pt.y,pt.r+px(15),'rgba(240,180,41,.55)',px(2),[px(5),px(4)]);pill(o,pt.x,pt.y<CY?pt.y+pt.r+px(24):pt.y-pt.r-px(17),pt.who,'#8a5a00',k)}}
 function cellName(h){const c=state.cs,cl=classify(c);if(h.t=='p')return'Plaqueta';
  if(h.t=='w'){const w=h.o;return w.hip?'Neutrófilo hipersegmentado':w.t=='l'&&w.big?'Linfócito (grande)':NAME[w.t]}
  const o=h.o;let n=o.k=='n'?`Hemácia ${cl.tam=='Normocítica'?'':cl.tam.toLowerCase()+' '}${cl.cor=='Hipocrômica'?'hipocrômica':'com halo normal'}`:o.k=='pol'?'Policromatófilo':o.k=='eli'&&c.eli1?c.eli1:POIK[o.k];
@@ -456,7 +471,7 @@ function hit(x,y){const fd=state.fd[bm()];let best=null,bd=1e9;
 const hint=s=>{$('#hint').textContent=s};
 const HINTS={morfologia:'Passe por alguns campos antes de concluir. No modo estudo, toque numa célula para ver o nome.',leucocitos:'Toque num leucócito e escolha o tipo nos botões ou nas teclas 1 a 6. Seta → passa de campo.',plaquetas:'Toque nas hemácias do quadrante claro e em todas as plaquetas do campo. Toque de novo para desmarcar.'};
 
-function onTap(x,y){const t=bm(),h=hit(x,y);
+function onTap(x,y){const t=bm(),h=hit(x,y);state.point=null;
  if(t=='morfologia'){if(!state.study){hint(EX()?'Na prova as células não são identificadas.':'No modo prova as células não são identificadas. Ligue o modo estudo para ver os nomes.');return}state.tip=h;hint(h?cellName(h):HINTS[t])}
  else if(t=='leucocitos'){if(h&&h.t=='w'){state.sel=h.o;hint(h.o.ans?`Marcado como ${NAME[h.o.ans].toLowerCase()}. Escolha outro tipo para corrigir.`:'Agora escolha o tipo: 1 a 6.')}else if(h)hint(h.t=='p'?'Isso é uma plaqueta. Na diferencial, conte só leucócitos.':'Isso é uma hemácia. Na diferencial, conte só leucócitos.')}
  else{const P=state.pl;if(!h)return;if(h.t=='p'){P.p.has(h.i)?P.p.delete(h.i):P.p.add(h.i)}else if(h.t=='r'){if(quadOf(h.o)!=state.fd[t].q){hint('Conte as hemácias só no quadrante claro. Célula sobre a linha: vale onde está o centro dela.');return}P.q.has(h.i)?P.q.delete(h.i):P.q.add(h.i)}else hint('Leucócito: não entra na contagem de plaquetas.');updPlt()}
@@ -466,8 +481,8 @@ function onTap(x,y){const t=bm(),h=hit(x,y);
 const TS=400,XL=12000,YW=4200;
 const scan={x:1500,y:2000,res:1,cells:new Map(),tiles:new Map(),trail:[],zone:'',raf:0};
 const sc=()=>scan.res==1?.65:1;
-const isScan=()=>state.tab=='leucocitos'&&state.view=='varredura';
-const isVideo=()=>state.tab=='leucocitos'&&state.view=='video';
+const isScan=()=>bm()=='leucocitos'&&state.view=='varredura';
+const isVideo=()=>bm()=='leucocitos'&&state.view=='video';
 function vnoise(x,y,sd){const h=(i,j)=>{let n=Math.imul(i,374761393)+Math.imul(j,668265263)+sd|0;n=Math.imul(n^n>>>13,1274126177);return((n^n>>>16)>>>0)/4294967296};
  const i=Math.floor(x),j=Math.floor(y),fx=x-i,fy=y-j,sx=fx*fx*(3-2*fx),sy=fy*fy*(3-2*fy),a=h(i,j),b=h(i+1,j),c=h(i,j+1),d=h(i+1,j+1);return a+(b-a)*sx+(c-a)*sy+(a-b-c+d)*sx*sy}
 const edgeX=y=>XL-600+260*Math.sin(y/530)+140*Math.sin(y/170+1);
@@ -519,6 +534,7 @@ function scanDraw(){const o=slide.getContext('2d'),s=sc(),half=FR/s,dp=K*s;
  for(let ty=ua;ty<=ub;ty++)for(let tx=ta;tx<=tb;tx++)for(const w of tileCells(tx,ty).wbc){
   if(w.ans){const right=w.ans==w.t,cl=state.study?(right?'#0b7a63':'#c0263d'):V;ring(o,w.x,w.y,w.r+px(4),cl,px(2));pill(o,w.x,w.y-w.r-px(6),ABBR[w.ans]+(state.study&&!right?' ✗':''),cl,k,b)}
   if(state.sel===w)ring(o,w.x,w.y,w.r+px(8),'#c4365f',px(3),[px(6),px(4)])}
+ {const pt=state.point;if(pt&&pt.scan){ring(o,pt.x,pt.y,pt.r+px(9),'#f0b429',px(3.5));ring(o,pt.x,pt.y,pt.r+px(15),'rgba(240,180,41,.55)',px(2),[px(5),px(4)]);pill(o,pt.x,pt.y<scan.y?pt.y+pt.r+px(24):pt.y-pt.r-px(17),pt.who,'#8a5a00',k,b)}}
  o.setTransform(K,0,0,K,0,0);const vg=o.createRadialGradient(CX,CY,FR*.68,CX,CY,FR);vg.addColorStop(0,'rgba(70,30,40,0)');vg.addColorStop(1,'rgba(70,30,40,.32)');o.fillStyle=vg;o.fillRect(0,0,S,S);o.restore();
  const z=zoneAt(scan.x,scan.y);if(z!=scan.zone){scan.zone=z;$('#fieldNo').textContent=(zoneHelp()?ZN[z][0]:'Varredura')+(scan.res==2?' · 2×':'');if(!state.sel&&zoneHelp())hint(ZN[z][1])}
  const L=scan.trail[scan.trail.length-1];if(!L||Math.hypot(L[0]-scan.x,L[1]-scan.y)>150){scan.trail.push([Math.round(scan.x),Math.round(scan.y)]);if(scan.trail.length>600)scan.trail.shift();const t=$('#mapTrail');if(t)t.setAttribute('points',scan.trail.join(' '))}
@@ -533,7 +549,7 @@ function hitScan(wx,wy){const tx=Math.floor(wx/TS),ty=Math.floor(wy/TS),pad=8/(s
 function lupaDraw(){const cv=$('#lupa'),w=state.sel;if(!isScan()||!w){cv.hidden=true;return}cv.hidden=false;const g=cv.getContext('2d'),V=70,u=cv.width/(2*V);
  g.setTransform(u,0,0,u,-(w.x-V)*u,-(w.y-V)*u);g.fillStyle='#f8e4d4';g.fillRect(w.x-V,w.y-V,2*V,2*V);g.fillStyle='#f1c6a6';g.fill(FILM);
  paintWorld(g,nearTiles(Math.floor(w.x/TS),Math.floor(w.y/TS)),o=>Math.abs(o.x-w.x)<V+o.r*2&&Math.abs(o.y-w.y)<V+o.r*2)}
-function mapBuild(){$('#mapSvg').innerHTML=`<defs><linearGradient id="thk" x1="0" x2="1"><stop offset="0" stop-color="#8e5f86"/><stop offset=".22" stop-color="#c58f99"/><stop offset=".33" stop-color="#e9b8a4"/><stop offset=".9" stop-color="#f2cdb4"/><stop offset="1" stop-color="#f6dcc8"/></linearGradient></defs><rect x="-900" y="-300" width="${XL+1800}" height="${YW+600}" rx="160" fill="#e9e3ee"/><polygon points="${filmPts.join(' ')}" fill="url(#thk)"/><polyline id="mapTrail" fill="none" stroke="#3a2166" stroke-width="2" vector-effect="non-scaling-stroke"/><ellipse id="mapPos" fill="rgba(196,54,95,.18)" stroke="#c4365f" stroke-width="2" vector-effect="non-scaling-stroke"/>`}
+function mapBuild(){$('#mapSvg').innerHTML=`<defs><linearGradient id="thk" x1="0" x2="1"><stop offset="0" stop-color="#8e5f86"/><stop offset=".22" stop-color="#c58f99"/><stop offset=".33" stop-color="#e9b8a4"/><stop offset=".9" stop-color="#f2cdb4"/><stop offset="1" stop-color="#f6dcc8"/></linearGradient></defs><rect x="-900" y="-300" width="${XL+1800}" height="${YW+600}" rx="160" fill="#e9e3ee"/><polygon points="${filmPts.join(' ')}" fill="url(#thk)"/><rect id="mapHelp" x="3900" y="0" width="6600" height="${YW}" fill="rgba(240,180,41,.35)" stroke="#f0b429" stroke-width="3" vector-effect="non-scaling-stroke" opacity="0"/><polyline id="mapTrail" fill="none" stroke="#3a2166" stroke-width="2" vector-effect="non-scaling-stroke"/><ellipse id="mapPos" fill="rgba(196,54,95,.18)" stroke="#c4365f" stroke-width="2" vector-effect="non-scaling-stroke"/>`}
 mapBuild();
 let padT=0;const DIRS={l:[-1,0],r:[1,0],u:[0,-1],d:[0,1]};
 $('#pad').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();const [dx,dy]=DIRS[b.dataset.d],st=24/scan.res;clearInterval(padT);scanMove(dx*st,dy*st);padT=setInterval(()=>scanMove(dx*st,dy*st),40)});
@@ -694,7 +710,7 @@ function showField(anim){const t=bm();if(!state.fd[t]){state.fd[t]=genField(t);i
 function nextField(){const t=bm();let msg='';
  if(t=='plaquetas'){commitPlt();msg=state.pl.last}
  if(t=='leucocitos'){const left=state.fd[t].wbc.filter(w=>!w.ans).length;if(left&&!state.lk.done)msg=`${left} leucócito(s) do campo anterior ficaram sem contar.`}
- state.fi[t]++;state.fd[t]=null;state.tip=null;showField(true);
+ state.fi[t]++;state.fd[t]=null;state.tip=null;state.point=null;showField(true);
  if(t=='plaquetas')updPlt();if(t=='leucocitos')updLeuko();hint(msg||HINTS[t])}
 function setTab(t){if(t=='video'&&!EX()){state.view='video';t='leucocitos';history.replaceState(null,'','#leucocitos')}
  if(![...BENCH,'atlas','guia','simulacao'].includes(t))t='morfologia';
@@ -706,6 +722,7 @@ function setTab(t){if(t=='video'&&!EX()){state.view='video';t='leucocitos';histo
  $('#atlas').hidden=t!='atlas';$('#guia').hidden=t!='guia';$('#sim').hidden=!(t=='simulacao'&&!ex);
  BENCH.forEach(m=>$('#p-'+m).hidden=m!=bm());
  const tb=document.querySelector(`#tabs button[data-t="${t}"]`);if(tb){const nv=$('#tabs'),r=tb.getBoundingClientRect(),nr=nv.getBoundingClientRect();if(r.right>nr.right)nv.scrollLeft+=r.right-nr.right+8;else if(r.left<nr.left)nv.scrollLeft-=nr.left-r.left+8}
+ buildAjuda();
  if(bench){applyView();if(ex)updExam()}else if(t=='simulacao')buildSim()}
 function loadCase(i,jitter){state.ci=i;const b=CASES[i];state.cs={...b};
  if(jitter){const cb=classify(b);for(let k=0;k<60;k++){const f=()=>1+(Math.random()-.5)*.1,c={...b,hm:+(b.hm*f()).toFixed(2),hb:+(b.hb*f()).toFixed(1),ht:+(b.ht*f()).toFixed(1),rdw:+(b.rdw*(1+(Math.random()-.5)*.08)).toFixed(1),leu:Math.round(b.leu*f()/100)*100,plt:Math.round(b.plt*f()/1000)*1000,v:1+(Math.random()*1e6|0)},cc=classify(c);if(cc.tam==cb.tam&&cc.cor==cb.cor&&cc.ani==cb.ani){state.cs=c;break}}}
@@ -763,7 +780,7 @@ function examCase(mode){const R=Math.random,ri=(a,b)=>Math.round(a+R()*(b-a)),rr
  return c}
 let exTimer=0,endArm=0;
 function startExam(mode){if(EX()||!MODES[mode])return;
- state.ex={mode,part:'morfologia',on:true,t0:Date.now(),end:Date.now()+3600e3,back:{study:state.study,view:state.view}};
+ state.ex={mode,part:'morfologia',on:true,t0:Date.now(),end:Date.now()+3600e3,back:{study:state.study,view:state.view},used:{},given:{}};state.point=null;$('#fala').hidden=true;
  state.study=false;$('#study').checked=false;state.view=MODES[mode].views[0];state.seed=(Math.random()*1e9)|0;
  state.cs=examCase(mode);resetModes();scanReset();buildPanels();$('#exParts').innerHTML='';$('#exEnd').textContent='Entregar prova';endArm=0;
  clearInterval(exTimer);exTimer=setInterval(tick,500);tick();
@@ -779,7 +796,7 @@ function updExam(){if(!EX())return;const L=state.lk,P=state.pl,H=P.fields.reduce
  if(box.children.length!=3)box.innerHTML=BENCH.map((m,i)=>`<button data-p="${m}"><span class="pn">${i+1} · </span>${nm[m]}<small></small></button>`).join('');
  [...box.children].forEach(b=>{b.setAttribute('aria-pressed',b.dataset.p==state.ex.part);b.querySelector('small').textContent=pr[b.dataset.p]});
  $('#exMode').textContent=MODES[state.ex.mode].nome}
-$('#exParts').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!EX())return;state.ex.part=b.dataset.p;state.tip=null;BENCH.forEach(m=>$('#p-'+m).hidden=m!=bm());applyView();updExam()});
+$('#exParts').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!EX())return;state.ex.part=b.dataset.p;state.tip=null;state.point=null;BENCH.forEach(m=>$('#p-'+m).hidden=m!=bm());applyView();updExam()});
 $('#exEnd').addEventListener('click',()=>{if(!EX())return;if(Date.now()-endArm<5000){submitExam(false);return}endArm=Date.now();$('#exEnd').textContent='Confirmar entrega';setTimeout(()=>{if(EX())$('#exEnd').textContent='Entregar prova'},5000)});
 addEventListener('beforeunload',e=>{if(EX()){e.preventDefault();e.returnValue=''}});
 const pBR=s=>{s=String(s||'').trim().replace(/\s/g,'');if(!s)return NaN;if(/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s))s=s.replace(/\./g,'');return parseFloat(s.replace(',','.'))};
@@ -811,26 +828,78 @@ function submitExam(timeout){if(!EX())return;clearInterval(exTimer);
  const part=(t,rows)=>`<div class="result"><h3>${t}</h3><p class="mute">${rows.filter(r=>r.ok).length} de ${rows.length} certos</p>${rows.map(r=>`<div class="fbl ${r.ok?'ok':'bad'}"><b>${r.ok?'✓':'✗'}</b><p><b>${r.lab}</b> · ${r.txt}</p></div>`).join('')}</div>`;
  const mmss=ms=>{const s=Math.round(ms/1000);return`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`};
  ex.report=`<h2 class="pt">Resultado da simulação</h2>
- <p class="lead">${MODES[ex.mode].nome} · ${timeout?'o tempo acabou e a prova foi entregue automaticamente':`entregue em ${mmss(used)} de 60:00`}</p>
+ <p class="lead">${MODES[ex.mode].nome} · ${timeout?'o tempo acabou e a prova foi entregue automaticamente':`entregue em ${mmss(used)} de 60:00`}${MODES[ex.mode].aj?` · ajudas usadas: ${list(Object.keys(ex.used).map(i=>AJ[i]))||'nenhuma'}`:''}</p>
  <p class="big">${fmt(nota)} <small>de 10 · ${okN} de ${all.length} itens certos</small></p>
  <div class="rep">${part('1 · Morfologia',p1)}${part('2 · Leucócitos',p2)}${part('3 · Plaquetas',p3)}</div>
  <div class="laudo"><h3>Gabarito da lâmina</h3><p><b>Índices</b> · VCM ${fmt(cl.vcm)} fL, HCM ${fmt(cl.hcm)} pg, CHCM ${fmt(cl.chcm)} g/dL (Hm ${fmt(c.hm,2)}, Hb ${fmt(c.hb)}, Ht ${fmt(c.ht)}).</p>${['T','C','F','I','O'].map(l=>`<p><b>${l}</b> · ${Lm[l]}</p>`).join('')}<p><b>Diferencial</b> · o que as ${n} células contadas eram de fato: ${WT.map(t=>`${t.a} ${real[t.k]}`).join(', ')}.</p><p><b>Plaquetas</b> · valor real desta lâmina: ${int(c.plt)}/µL.</p><h3>${c.aula?'Baseada na lâmina da aula de 09/12':'Compatível com: '+c.nome}</h3><p>${c.nota}</p></div>
  <div class="row"><button class="btn pri" data-sim="again">Nova simulação</button><button class="btn" data-sim="train">Voltar ao treino</button></div>`;
- ex.on=false;state.study=ex.back.study;$('#study').checked=state.study;state.view=ex.back.view;$('#exEnd').textContent='Entregar prova';
+ ex.on=false;state.point=null;state.study=ex.back.study;$('#study').checked=state.study;state.view=ex.back.view;$('#exEnd').textContent='Entregar prova';
  loadCase(state.ci,false);setTab('simulacao');scrollTo({top:0})}
 function buildSim(){const ex=state.ex;if(ex&&ex.report){$('#sim').innerHTML=ex.report;return}
  $('#sim').innerHTML=`<h2 class="pt">Simulação de prova</h2>
  <p class="lead">Uma lâmina e 1 hora para as três partes, como na prova: morfologia (VCM, HCM, CHCM e TCFIO), contagem diferencial de leucócitos e contagem de plaquetas. Faça na ordem que quiser. Não há correção durante a prova: o resultado sai quando você entregar ou quando o tempo acabar.</p>
  <div class="modes">
-  <div class="mode"><h3>Fácil</h3><p>Para pegar o ritmo.</p><ul><li>Hemácias de 3, 4 ou 5 milhões: as contas fecham em números redondos.</li><li>Casos clássicos, com no máximo um tipo de poiquilócito e uma inclusão.</li><li>Leucócitos em campos prontos, e o eosinófilo aparece fácil.</li><li>Plaquetas grandes; o simulador conta as hemácias do quadrante por você.</li></ul><button class="btn pri" data-sim="facil">Começar no Fácil</button></div>
-  <div class="mode"><h3>Mediano</h3><p>Mais atenção aos dados.</p><ul><li>Valores quebrados (hemácias com duas casas) e hemograma fora da ordem das fórmulas.</li><li>Qualquer um dos 10 casos, com até 3 poiquilócitos e inclusões.</li><li>Leucócitos em campos ou na varredura; pode cair a regra dos 200.</li><li>Plaquetas no tamanho real; contar o quadrante por você é opcional.</li></ul><button class="btn pri" data-sim="medio">Começar no Mediano</button></div>
-  <div class="mode dia"><h3>Dia da prova</h3><p>O mais perto da prova real.</p><ul><li>Casos reais, inclusive o padrão da lâmina da aula, com índices perto do limite da referência.</li><li>Hemácias em milhões/mm³, como no laudo (mm³ = µL).</li><li>Leucócitos só na varredura, sem aviso de zona: ache a região certa.</li><li>Regra dos 200 por sua conta: o simulador não avisa.</li><li>Hemácias do quadrante contadas uma a uma.</li></ul><button class="btn" data-sim="dia">Começar o Dia da prova</button></div>
+  <div class="mode"><h3>Fácil</h3><p>Para pegar o ritmo.</p><ul><li>Hemácias de 3, 4 ou 5 milhões: as contas fecham em números redondos.</li><li>Casos clássicos, com no máximo um tipo de poiquilócito e uma inclusão.</li><li>Leucócitos em campos prontos, e o eosinófilo aparece fácil.</li><li>Plaquetas grandes; o simulador conta as hemácias do quadrante por você.</li><li>5 ajudas: Karino, Mawugnão, Paulinho, Cynaro e Elisangelo falam ou apontam algo, uma vez cada.</li></ul><button class="btn pri" data-sim="facil">Começar no Fácil</button></div>
+  <div class="mode"><h3>Mediano</h3><p>Mais atenção aos dados.</p><ul><li>Valores quebrados (hemácias com duas casas) e hemograma fora da ordem das fórmulas.</li><li>Qualquer um dos 10 casos, com até 3 poiquilócitos e inclusões.</li><li>Leucócitos em campos ou na varredura; pode cair a regra dos 200.</li><li>Plaquetas no tamanho real; contar o quadrante por você é opcional.</li><li>3 ajudas: Karino, Mawugnão e Paulinho só apontam, sem falar.</li></ul><button class="btn pri" data-sim="medio">Começar no Mediano</button></div>
+  <div class="mode dia"><h3>Dia da prova</h3><p>O mais perto da prova real.</p><ul><li>Casos reais, inclusive o padrão da lâmina da aula, com índices perto do limite da referência.</li><li>Hemácias em milhões/mm³, como no laudo (mm³ = µL).</li><li>Leucócitos só na varredura, sem aviso de zona: ache a região certa.</li><li>Regra dos 200 por sua conta: o simulador não avisa.</li><li>Hemácias do quadrante contadas uma a uma.</li><li>Ninguém pode ajudar.</li></ul><button class="btn" data-sim="dia">Começar o Dia da prova</button></div>
  </div>
  <p class="mute">Começar zera o treino em andamento. Durante a prova as outras abas ficam fechadas e o modo estudo fica desligado. Antes, vale ver o <a class="vlink" href="#video">vídeo da lâmina real da aula</a>.</p>`}
 $('#sim').addEventListener('click',e=>{const b=e.target.closest('[data-sim]');if(!b)return;const a=b.dataset.sim;
  if(a=='again'){state.ex=null;buildSim();scrollTo({top:0})}else if(a=='train'){state.ex=null;location.hash='morfologia'}else startExam(a)});
 sheet.addEventListener('input',()=>{if(EX())updExam()});
 sheet.addEventListener('change',()=>{if(EX())updExam()});
+
+/* ---------- ajuda dos colegas na simulação ---------- */
+const AJ=['Karino','Mawugnão','Paulinho','Cynaro','Elisangelo'],AJC=['#e9809b','#ad90e4','#8fd3bd','#e6d39a','#9cc3f0'];
+const INCS={hj:'um corpúsculo de Howell-Jolly (a bolinha roxa)',cab:'um anel de Cabot (o anel fino roxo)',pb:'pontilhado basófilo (os pontinhos azuis)'};
+function buildAjuda(){const box=$('#ajuda');if(!EX()){box.hidden=true;$('#fala').hidden=true;return}
+ const M=MODES[state.ex.mode],u=state.ex.used,left=M.aj-Object.keys(u).length;box.hidden=false;
+ $('#ajNote').innerHTML=!M.aj?'<b>Pedir ajuda</b> · no Dia da prova ninguém pode ajudar.':`<b>Pedir ajuda</b> · ${M.fala?'eles falam ou apontam':'eles só apontam'}, uma vez cada (${left} ${left==1?'restante':'restantes'}).`;
+ $('#ajPeople').innerHTML=AJ.map((n,i)=>!M.aj||i<M.aj?`<button data-who="${i}"${!M.aj||u[i]?' disabled':''}><i style="--c:${AJC[i]}">${n[0]}</i>${n}</button>`:'').join('')}
+let mhT=0;
+function apontar(el){if(!el)return;el.scrollIntoView({block:'center',behavior:'smooth'});el.classList.remove('apont');void el.offsetWidth;el.classList.add('apont');setTimeout(()=>el.classList.remove('apont'),4000)}
+function mapHelp(){const r=$('#mapHelp');if(!r)return;r.setAttribute('opacity',1);$('#map').scrollIntoView({block:'nearest',behavior:'smooth'});clearTimeout(mhT);mhT=setTimeout(()=>r.setAttribute('opacity',0),7000)}
+function visW(){if(isScan()){const lim=FR/sc();return nearTiles(Math.floor(scan.x/TS),Math.floor(scan.y/TS)).flatMap(T=>T.wbc).filter(w=>Math.hypot(w.x-scan.x,w.y-scan.y)<lim-w.r)}return state.fd.leucocitos?state.fd.leucocitos.wbc:[]}
+const ptW=w=>isScan()?{scan:1,x:w.x,y:w.y,r:w.r}:{fd:state.fd.leucocitos,x:w.x,y:w.y,r:w.r};
+function ajHints(){const t=bm(),c=state.cs,cl=classify(c),fd=state.fd[t],out=[],add=(key,h)=>out.push({key,...h});
+ const near=a=>a.sort((x,y)=>Math.hypot(x.x-CX,x.y-CY)-Math.hypot(y.x-CX,y.y-CY))[0],pc=o=>({fd,x:o.x,y:o.y,r:o.r||4});
+ const chk=n=>[...document.querySelectorAll(`input[name=${n}]:checked`)].map(i=>i.value),val=n=>(document.querySelector(`input[name="${n}"]:checked`)||{}).value;
+ if(t=='morfologia'&&fd){const F=chk('F'),I=chk('I'),rb=fd.rbc.filter(o=>!o.edge);
+  for(const [k] of c.poik)if(!F.includes(k)){const o=near(rb.filter(r=>r.k==k)),nm=(k=='eli'&&c.eli1?c.eli1:POIK[k]).toLowerCase();
+   add('F'+k,o?{pt:pc(o),say:`Olha essa aqui: é um ${nm}. Marca no F.`,act:'apontou para uma célula do campo.'}:{say:`Tem ${POIKP[k]} nessa lâmina. Passa uns campos que você acha.`})}
+  for(const [k] of c.inc)if(!I.includes(k)){const o=near(rb.filter(r=>r.inc&&r.inc.includes(k)));
+   add('I'+k,o?{pt:pc(o),say:`Essa aqui tem ${INCS[k]}. Marca no I.`,act:'apontou para uma célula do campo.'}:{say:`Procura bem: tem ${INCS[k]} em algumas hemácias.`})}
+  if(c.pol>0&&!$('#pol').checked){const o=near(rb.filter(r=>r.k=='pol'));add('pol',o?{pt:pc(o),say:'Essa maior e azulada é um policromatófilo: marca policromasia no C.',act:'apontou para uma célula do campo.'}:{say:'Tem hemácias maiores e azuladas nessa lâmina: é policromasia.'})}
+  [['vcm','VCM','Ht ÷ Hm × 10',`${fmt(c.ht)} ÷ ${fmt(c.hm,2)} × 10`],['hcm','HCM','Hb ÷ Hm × 10',`${fmt(c.hb)} ÷ ${fmt(c.hm,2)} × 10`],['chcm','CHCM','Hb ÷ Ht × 100',`${fmt(c.hb)} ÷ ${fmt(c.ht)} × 100`]].forEach(([k,N,f,e])=>{const el=$('#in-'+k),v=num(el.value);
+   if(!(Math.abs(v-cl[k])<=.6))add('i'+k,{el,say:isNaN(v)?`Faz o ${N}: ${f}. Aqui fica ${e}.`:`Confere o ${N}: é ${f}, ou seja, ${e}.`,act:isNaN(v)?null:`apontou para o seu ${N}.`})});
+  const L=id=>{const e=document.getElementById(id);return e&&e.closest('.letter')};
+  if(val('tam')!=cl.tam)add('tam',{el:L('tam-Normocítica'),say:`O VCM dá ${fmt(cl.vcm)} fL e a referência é ${rng('vcm')}: abaixo é microcítica, acima é macrocítica.`,act:val('tam')?'apontou para o seu T.':null});
+  if(val('ani')!=cl.ani)add('ani',{el:L('tam-Normocítica'),say:`O RDW está em ${fmt(c.rdw)}%. Acima de ${fr(REF.rdw[1])}% é anisocitose.`,act:val('ani')?'apontou para o seu T.':null});
+  if(val('cor')!=cl.cor)add('cor',{el:L('cor-Normocrômica'),say:`Para a cor: HCM ${fmt(cl.hcm)} e CHCM ${fmt(cl.chcm)}. Hipocrômica se HCM < ${fr(REF.hcm[0])} ou CHCM < ${fr(REF.chcm[0])}; hipercrômica se CHCM > ${fr(REF.chcm[1])}.`,act:val('cor')?'apontou para o seu C.':null});
+  F.filter(k=>!c.poik.some(p=>p[0]==k)).forEach(k=>add('Fx'+k,{el:L('F-'+k),say:`Não vi ${POIKP[k]} nessa lâmina não.`,act:'apontou para uma coisa que você marcou no F.'}));
+  I.filter(k=>!c.inc.some(p=>p[0]==k)).forEach(k=>add('Ix'+k,{el:L('I-'+k),say:`Acho que não tem ${INCS[k].split(' (')[0]} aqui.`,act:'apontou para uma coisa que você marcou no I.'}))}
+ if(t=='leucocitos'){const L=state.lk,vw=visW();
+  if(isScan()&&zoneAt(scan.x,scan.y)!='boa')add('zona'+Math.round(scan.x/400)+'_'+Math.round(scan.y/400),{map:1,say:'Aqui não é lugar de contar. Vai para o corpo da lâmina, onde as hemácias quase não se tocam: o meio do mapa.',act:'apontou no mapa a região onde contar.'});
+  const last=L.log[L.log.length-1];if(last&&last.ans!=last.t){const vis=vw.includes(last);add('last'+L.log.length,{pt:vis?ptW(last):null,say:`O último que você marcou como ${NAME[last.ans].toLowerCase()} era ${NAME[last.t].toLowerCase()}. Toca nele e corrige.`,act:vis?'apontou para uma célula que você já marcou.':null})}
+  vw.filter(w=>w.ans&&w.ans!=w.t&&w!==last).slice(0,1).forEach(w=>add('wv'+w.seed,{pt:ptW(w),say:`Essa que você marcou como ${NAME[w.ans].toLowerCase()} é um ${NAME[w.t].toLowerCase()}.`,act:'apontou para uma célula que você já marcou.'}));
+  const s=state.sel;if(s&&!s.ans&&vw.includes(s))add('sel'+s.seed,{pt:ptW(s),say:`Esse aí é um ${NAME[s.t].toLowerCase()}: ${TIP[s.t]}.`});
+  vw.filter(w=>!w.ans&&w!==s).slice(0,4).forEach(un=>add('un'+un.seed,{pt:ptW(un),say:'Tem esse leucócito aqui que você ainda não contou.',act:'apontou para um leucócito que você ainda não contou.'}));
+  if(L.done&&L.n){const bad=WT.find(t=>{const er=L.c[t.k]/L.n*100,sr=valOf('#lkr-'+t.k),sa=valOf('#lka-'+t.k);return!(Math.abs(num(sr)-er)<=.06)||!(Math.abs(pBR(sa)-er*c.leu/100)<=Math.max(2,er*c.leu/100*.005))});
+   if(bad)add('tab'+bad.k,{el:$('#lkr-'+bad.k).closest('tr'),say:`Na tabela: relativo = nº ÷ ${L.n} × 100 e absoluto = relativo × ${int(c.leu)} ÷ 100. Confere o ${bad.n.toLowerCase()}.`,act:'apontou para uma linha da tabela.'})}}
+ if(t=='plaquetas'&&fd){const P=state.pl,un=fd.plt.filter((p,i)=>!P.p.has(i));
+  fd.plt.map((p,i)=>[p,i]).filter(([,i])=>!P.p.has(i)).sort((a,b)=>Math.hypot(a[0].x-CX,a[0].y-CY)-Math.hypot(b[0].x-CX,b[0].y-CY)).slice(0,4).forEach(([p,i])=>add('pf'+state.fi.plaquetas+'_'+i,{pt:pc(p),say:`Ainda tem ${un.length} plaqueta${un.length>1?'s':''} sem marcar nesse campo. Olha essa.`,act:'apontou para uma plaqueta que você não marcou.'}));
+  const quad=fd.rbc.map((o,i)=>[o,i]).filter(([o])=>!o.edge&&quadOf(o)==fd.q),miss=quad.filter(([,i])=>!P.q.has(i));
+  if(miss.length&&!P.auto)miss.slice(0,3).forEach(([o,i])=>add('q'+state.fi.plaquetas+'_'+i,{pt:pc(o),say:`No quadrante claro tem ${quad.length} hemácias e você marcou ${P.q.size}. Essa aqui ficou de fora.`,act:'apontou para uma hemácia do quadrante que ficou de fora.'}));
+  const H=P.fields.reduce((a,f)=>a+f.h*4,0)+P.q.size*4,N=P.fields.reduce((a,f)=>a+f.p,0)+P.p.size;
+  if(H>=1000){const pv=N/H*c.hm*1e6,el=$('#ex-plt'),v=pBR(el.value);if(!(Math.abs(v-pv)<=pv*.015+1))add('pr',{el,say:`A conta é plaquetas ÷ hemácias × Hm: ${N} ÷ ${int(H)} × ${int(c.hm*1e6)}.`,act:isNaN(v)?null:'apontou para o seu resultado.'});
+   const ec=pv<REF.plt[0]?'Plaquetopenia':pv>REF.plt[1]?'Plaquetose':'Dentro da referência',sel=$('#ex-pltc');if(sel.value!=ec)add('pc',{el:sel,say:`Compara o teu valor com a referência, ${rng('plt')}.`,act:sel.value?'apontou para a sua interpretação.':null})}}
+ return out}
+$('#ajPeople').addEventListener('click',e=>{const b=e.target.closest('button[data-who]');if(!b||b.disabled||!EX())return;const i=+b.dataset.who,M=MODES[state.ex.mode],ex=state.ex;if(i>=M.aj||ex.used[i])return;
+ const all=ajHints().filter(h=>M.fala?h.say:h.act),h=all.find(h=>!ex.given[h.key]),f=$('#fala');f.hidden=false;
+ if(!h){f.innerHTML=`<i style="--c:${AJC[i]}">${AJ[i][0]}</i><p><b>${AJ[i]}</b> ${all.length?(M.fala?'olhou e disse: “Eu ia falar o mesmo que já te disseram. Resolve isso primeiro.”':'olhou e só apontaria o que já te mostraram.'):(M.fala?'olhou e disse: “Daqui eu não vejo nada errado. Vai para outra parte ou outro campo.”':'olhou e não achou nada para apontar aqui.')} A ajuda continua guardada.</p>`;return}
+ ex.used[i]=1;ex.given[h.key]=1;f.innerHTML=`<i style="--c:${AJC[i]}">${AJ[i][0]}</i><p><b>${AJ[i]}</b> ${M.fala?`disse: “${h.say}”`:h.act}</p>`;
+ state.point=h.pt?{...h.pt,who:AJ[i]}:null;if(h.el)apontar(h.el);if(h.map)mapHelp();
+ if(h.pt)$('#eye').scrollIntoView({block:'nearest',behavior:'smooth'});drawOverlay();buildAjuda()});
 
 /* ---------- atlas ---------- */
 const ATLAS=[
